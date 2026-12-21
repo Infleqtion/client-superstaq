@@ -18,6 +18,8 @@ import functools
 from typing import TYPE_CHECKING
 
 import numpy as np
+import qiskit.circuit._utils
+import qiskit.circuit.tools
 import qiskit.quantum_info
 import qiskit.visualization
 
@@ -25,6 +27,8 @@ if TYPE_CHECKING:
     import numpy.typing as npt
 
 # ruff: noqa: N801
+
+# Our custom gates don't take the optional `annotated` argument in `qiskit.circuit.Gate.inverse`
 
 
 class AceCR(qiskit.circuit.Gate):
@@ -65,7 +69,7 @@ class AceCR(qiskit.circuit.Gate):
             params.append(sandwich_rx_rads)
         super().__init__(name, 2, params, label=label)
 
-    def inverse(self) -> AceCR:
+    def inverse(self) -> AceCR:  # ty: ignore[incompatible-method-override]
         """Inverts the AceCR gate.
 
         Returns:
@@ -157,7 +161,7 @@ class ZZSwapGate(qiskit.circuit.Gate):
         """
         super().__init__("zzswap", 2, [theta], label=label)
 
-    def inverse(self) -> ZZSwapGate:
+    def inverse(self) -> ZZSwapGate:  # ty: ignore[incompatible-method-override]
         """Inverts the ZZ-SWAP gate.
 
         Returns:
@@ -218,7 +222,7 @@ class StrippedCZGate(qiskit.circuit.Gate):
         """
         super().__init__("stripped_cz", 2, [rz_rads], label=label)
 
-    def inverse(self) -> StrippedCZGate:
+    def inverse(self) -> StrippedCZGate:  # ty: ignore[incompatible-method-override]
         """Inverts the stripped CZ gate.
 
         Returns:
@@ -289,7 +293,7 @@ class ParallelGates(qiskit.circuit.Gate):
         name = "parallel_" + "_".join(gate.name for gate in self.component_gates)
         super().__init__(name, num_qubits, [], label=label)
 
-    def inverse(self) -> ParallelGates:
+    def inverse(self) -> ParallelGates:  # ty: ignore[incompatible-method-override]
         """Inverts parallel gates.
 
         Returns:
@@ -314,8 +318,11 @@ class ParallelGates(qiskit.circuit.Gate):
         if copy is False:
             raise ValueError("Cannot construct the desired array without making a copy.")
 
+        # Call `__array__` directly so we get an `AttributeError` if a gate doesn't define it.
+        # Otherwise `np.asarray` would give us an array containing the gate itself.
         return functools.reduce(
-            np.kron, (gate.__array__(dtype=dtype) for gate in self.component_gates[::-1])
+            np.kron,  # ty: ignore[invalid-argument-type]
+            (gate.__array__(dtype=dtype) for gate in self.component_gates[::-1]),  # ty: ignore[missing-attribute]
         )
 
     def __str__(self) -> str:
@@ -354,7 +361,7 @@ class iXGate(qiskit.circuit.Gate):
         qc.rx(-np.pi, 0)
         self.definition = qc
 
-    def inverse(self) -> iXdgGate:
+    def inverse(self) -> iXdgGate:  # ty: ignore[incompatible-method-override]
         """Inverts iX gate.
 
         Returns:
@@ -384,6 +391,7 @@ class iXGate(qiskit.circuit.Gate):
 
         if num_ctrl_qubits == 2:
             gate = iCCXGate(ctrl_state=ctrl_state)
+            assert gate.base_gate is not None
             gate.base_gate.label = self.label
             return gate
         return super().control(num_ctrl_qubits, label, ctrl_state)
@@ -413,7 +421,7 @@ class iXdgGate(qiskit.circuit.Gate):
         qc.rx(np.pi, 0)
         self.definition = qc
 
-    def inverse(self) -> iXGate:
+    def inverse(self) -> iXGate:  # ty: ignore[incompatible-method-override]
         """Inverts the `iXdgGate`.
 
         Returns:
@@ -443,6 +451,7 @@ class iXdgGate(qiskit.circuit.Gate):
 
         if num_ctrl_qubits == 2:
             gate = iCCXdgGate(ctrl_state=ctrl_state)
+            assert gate.base_gate is not None
             gate.base_gate.label = self.label
             return gate
         return super().control(num_ctrl_qubits, label, ctrl_state)
@@ -568,7 +577,7 @@ class DDGate(qiskit.circuit.Gate):
         """
         super().__init__("dd", 2, [theta], label=label)
 
-    def inverse(self) -> DDGate:
+    def inverse(self) -> DDGate:  # ty: ignore[incompatible-method-override]
         """Inverts the DD gate.
 
         Returns:

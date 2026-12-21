@@ -162,6 +162,7 @@ def test_read_json() -> None:
     }
     out = qss.compiler_output.read_json(json_dict, circuits_is_list=True)
     assert out.circuits == [qc, qc]
+    assert isinstance(out.pulse_gate_circuits, list)
     assert out.pulse_gate_circuits == [qc_pulse, qc_pulse]
     assert out.pulse_gate_circuits[1].op_start_times == [0, 100, 200]
     assert out.jaqal_program is None
@@ -199,6 +200,7 @@ def test_read_json_empty_circuit() -> None:
     }
     out = qss.compiler_output.read_json(json_dict, circuits_is_list=True)
     assert out.circuits == [qc, qc]
+    assert isinstance(out.pulse_gate_circuits, list)
     assert out.pulse_gate_circuits == [qc, qc]
     assert out.pulse_gate_circuits[1].op_start_times == []
 

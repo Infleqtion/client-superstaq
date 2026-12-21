@@ -22,6 +22,8 @@ import numpy as np
 import pytest
 import qiskit
 import qiskit.qasm2
+import qiskit.qpy
+import qiskit.quantum_info
 
 import qiskit_superstaq as qss
 
@@ -203,7 +205,7 @@ def test_circuit_from_qasm_with_gate_defs() -> None:
 
 
 # Gate classes and corresponding numbers of parameters
-test_gates = {
+test_gates: dict[type[qiskit.circuit.Instruction], int] = {
     qiskit.circuit.library.Measure: 0,
     qiskit.circuit.library.Reset: 0,
     qiskit.circuit.library.DCXGate: 0,
@@ -372,9 +374,10 @@ def _check_serialization(*gates: qiskit.circuit.Instruction) -> None:
             circuit.append(gate.control(1), range(gate.num_qubits + 1))
 
     # Make sure resolution recurses into component gates
-    if all(isinstance(gate, qiskit.circuit.Gate) for gate in gates):
-        parallel_gates = qss.ParallelGates(*gates)
-        circuit.append(qss.ParallelGates(*gates), range(parallel_gates.num_qubits))
+    components = [gate for gate in gates if isinstance(gate, qiskit.circuit.Gate)]
+    if len(components) == len(gates):
+        parallel_gates = qss.ParallelGates(*components)
+        circuit.append(parallel_gates, range(parallel_gates.num_qubits))
 
     # Make sure resolution recurses into sub-operations
     subcircuit = circuit.copy()
@@ -382,7 +385,8 @@ def _check_serialization(*gates: qiskit.circuit.Instruction) -> None:
     circuit.append(subcircuit, circuit.qubits, circuit.clbits)
 
     # Check control-flow operations in circuit
-    circuit.for_loop([0, 1], body=circuit.copy(), qubits=circuit.qubits, clbits=circuit.clbits)
+    loop = qiskit.circuit.ForLoopOp([0, 1], None, circuit.copy())
+    circuit.append(loop, circuit.qubits, circuit.clbits)
 
     new_circuit = qss.deserialize_circuits(qss.serialize_circuits(circuit))[0]
     assert circuit == new_circuit
@@ -392,7 +396,7 @@ def _check_serialization(*gates: qiskit.circuit.Instruction) -> None:
 
     assert all(
         inst1.operation.base_class == inst2.operation.base_class
-        for inst1, inst2 in zip(circuit, new_circuit)
+        for inst1, inst2 in zip(circuit.data, new_circuit.data)
         if inst1.operation.base_class is not qss.AQTiCCXGate
     )
 
@@ -408,6 +412,7 @@ def test_gate_serialization(
     # Construct two different gates to test https://github.com/Qiskit/qiskit/issues/8941 workaround
     gate1 = base_class(*params[0])
     if issubclass(base_class, qiskit.circuit.ControlledGate) and base_class != qss.AQTiCCXGate:
+        assert isinstance(gate1, qiskit.circuit.ControlledGate)
         gate2 = base_class(*params[1], ctrl_state=gate1.ctrl_state // 2)
     else:
         gate2 = base_class(*params[1])

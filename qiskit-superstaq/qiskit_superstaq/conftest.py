@@ -23,8 +23,6 @@ from general_superstaq.testing import RETURNED_TARGETS
 
 import qiskit_superstaq as qss
 
-# mypy: disable-error-code="empty-body"
-
 
 @pytest.fixture
 def rng() -> np.random.Generator:

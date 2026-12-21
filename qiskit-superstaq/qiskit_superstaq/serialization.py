@@ -54,15 +54,24 @@ _custom_gates_by_name: dict[str, type[qiskit.circuit.Instruction]] = {
     "delay": qiskit.circuit.Delay,
 }
 
+
+def _resolve_parallel_gates(gate: qiskit.circuit.Instruction) -> qss.custom_gates.ParallelGates:
+    components = []
+    for inst in gate.definition:
+        component = _resolve_gate(inst.operation)
+        if TYPE_CHECKING:
+            assert isinstance(component, qiskit.circuit.Gate)
+        components.append(component)
+    return qss.custom_gates.ParallelGates(*components, label=gate.label)
+
+
 # Custom resolvers, necessary when `gate != type(gate)(*gate.params)`
 # MSGate included as a workaround for https://github.com/Qiskit/qiskit/issues/11378
 _custom_resolvers: dict[
     type[qiskit.circuit.Instruction],
     Callable[[qiskit.circuit.Instruction], qiskit.circuit.Instruction],
 ] = {
-    qss.custom_gates.ParallelGates: lambda gate: qss.custom_gates.ParallelGates(
-        *[_resolve_gate(inst.operation) for inst in gate.definition], label=gate.label
-    ),
+    qss.custom_gates.ParallelGates: _resolve_parallel_gates,
     qiskit.circuit.library.MSGate: lambda gate: qiskit.circuit.library.MSGate(
         gate.num_qubits, gate.params[0], label=gate.label
     ),
@@ -90,7 +99,7 @@ def _mcphase(
 # Resolvers for controlled gates which can be incorrectly serialized by Qiskit
 _controlled_gate_resolvers: dict[
     type[qiskit.circuit.Instruction],
-    Callable[[qiskit.circuit.Instruction], qiskit.circuit.Instruction],
+    Callable[[qiskit.circuit.ControlledGate], qiskit.circuit.Instruction],
 ] = {
     qiskit.circuit.library.PhaseGate: lambda gate: _mcphase(
         gate.params[0], gate.num_ctrl_qubits, ctrl_state=gate.ctrl_state, label=gate.label
@@ -240,14 +249,14 @@ def _is_qiskit_gate(gate: qiskit.circuit.Instruction) -> bool:
             qiskit.circuit.ControlledGate,
         )
         and not (  # https://github.com/Qiskit/qiskit/issues/10662
-            issubclass(base_class, qiskit.circuit.Delay) and gate.unit != "dt"
+            isinstance(gate, qiskit.circuit.Delay) and gate.unit != "dt"
         )
         and not issubclass(  # https://github.com/Qiskit/qiskit/issues/11378
             base_class, qiskit.circuit.library.MSGate
         )
         and not (
-            issubclass(  # https://github.com/Qiskit/qiskit/issues/11377
-                base_class,
+            isinstance(  # https://github.com/Qiskit/qiskit/issues/11377
+                gate,
                 (
                     qiskit.circuit.library.MCXGate,
                     qiskit.circuit.library.MCU1Gate,
@@ -323,6 +332,9 @@ def _prepare_gate(gate: qiskit.circuit.Instruction) -> qiskit.circuit.Instructio
             if gate._definition is None
             else _prepare_circuit(gate._definition)
         )
+        assert gate.base_gate is not None
+        base_gate = _prepare_gate(gate.base_gate)
+        assert isinstance(base_gate, qiskit.circuit.Gate)
         return qiskit.circuit.ControlledGate(
             name=gate._name,
             num_qubits=gate.num_qubits,
@@ -331,7 +343,7 @@ def _prepare_gate(gate: qiskit.circuit.Instruction) -> qiskit.circuit.Instructio
             num_ctrl_qubits=gate.num_ctrl_qubits,
             definition=definition,
             ctrl_state=gate.ctrl_state,
-            base_gate=_prepare_gate(gate.base_gate),
+            base_gate=base_gate,
         )
 
     if isinstance(gate, qiskit.circuit.Gate):
@@ -378,6 +390,7 @@ def _resolve_gate(gate: qiskit.circuit.Instruction) -> qiskit.circuit.Instructio
         return gate.replace_blocks([_resolve_circuit(block) for block in gate.blocks])
 
     if type(gate) is qiskit.circuit.ControlledGate:
+        assert gate.base_gate is not None
         gate.base_gate = _resolve_gate(gate.base_gate)
 
         if gate.definition and gate._definition:
@@ -411,6 +424,8 @@ def _resolve_custom_gate(gate: qiskit.circuit.Instruction) -> qiskit.circuit.Ins
                 if resolver := _custom_resolvers.get(trial_class):
                     trial_gate = resolver(gate)
                 elif issubclass(trial_class, qiskit.circuit.ControlledGate):
+                    if TYPE_CHECKING:
+                        assert isinstance(gate, qiskit.circuit.ControlledGate)
                     trial_gate = trial_class(
                         *gate.params, ctrl_state=gate.ctrl_state, label=gate.label
                     )

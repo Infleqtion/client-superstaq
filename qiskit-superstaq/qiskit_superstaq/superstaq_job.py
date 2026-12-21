@@ -32,6 +32,8 @@ from typing import Any, overload
 
 import general_superstaq as gss
 import qiskit
+import qiskit.providers
+import qiskit.result
 
 import qiskit_superstaq as qss
 
@@ -43,7 +45,13 @@ class SuperstaqJob(qiskit.providers.JobV1):
     PROCESSING_STATES = ("Queued", "Submitted", "Running")
     ALL_STATES = TERMINAL_STATES + PROCESSING_STATES
 
-    def __init__(self, backend: qss.SuperstaqBackend, job_id: str) -> None:
+    _backend: qss.SuperstaqBackend[qss.compiler_output.CompilerOutput | SuperstaqJobV3]
+
+    def __init__(
+        self,
+        backend: qss.SuperstaqBackend[qss.compiler_output.CompilerOutput | SuperstaqJobV3],
+        job_id: str,
+    ) -> None:
         """Initialize a job instance.
 
         Args:
@@ -163,7 +171,7 @@ class SuperstaqJob(qiskit.providers.JobV1):
                     key[::-1]: value for key, value in counts.items()
                 }  # change endianess to match Qiskit
                 if qubit_indices:
-                    counts = qiskit.result.marginal_counts(counts, indices=qubit_indices)
+                    counts = qiskit.result.marginal_counts(counts, indices=list(qubit_indices))
             results_list.append(
                 {
                     "success": result["status"] == "Done",
@@ -368,14 +376,21 @@ class SuperstaqJob(qiskit.providers.JobV1):
         """
         return self._get_circuits("pulse_gate_circuits", index)
 
-    def status(self, index: int | None = None) -> qiskit.providers.jobstatus.JobStatus:
+    @overload
+    def status(self, index: None = None) -> qiskit.providers.jobstatus.JobStatus: ...
+
+    @overload
+    def status(self, index: int) -> qiskit.providers.jobstatus.JobStatus | None: ...
+
+    def status(self, index: int | None = None) -> qiskit.providers.jobstatus.JobStatus | None:
         """Query for the equivalent qiskit job status.
 
         Args:
             index: An optional index to retreive a specific job status.
 
         Returns:
-            The equivalent `qiskit.providers.jobstatus.JobStatus` type.
+            The equivalent `qiskit.providers.jobstatus.JobStatus`, or `None` if the requested
+            sub-job has an unrecognized status.
         """
         status_match = {
             "Queued": qiskit.providers.jobstatus.JobStatus.QUEUED,
@@ -421,7 +436,8 @@ class SuperstaqJob(qiskit.providers.JobV1):
         return self._job_info
 
 
-class SuperstaqJobV3(gss.job.Job, qiskit.providers.JobV1):
+# `gss.job.Job.job_id()` returns a `uuid.UUID` instead of the `str` returned by `JobV1.job_id()`
+class SuperstaqJobV3(gss.job.Job, qiskit.providers.JobV1):  # ty: ignore[incompatible-method-override]
     """This class represents a Superstaq job instance."""
 
     shots = gss.job.Job._repetitions
@@ -499,7 +515,9 @@ class SuperstaqJobV3(gss.job.Job, qiskit.providers.JobV1):
         # indices of terminal measurements directly (if present)
         classical_bit_mapping = qss.classical_bit_mapping(compiled_circuit)
         if classical_bit_mapping:
-            if "measure" in compiled_circuit.remove_final_measurements(inplace=False).count_ops():
+            remaining = compiled_circuit.remove_final_measurements(inplace=False)
+            assert remaining is not None
+            if "measure" in remaining.count_ops():
                 raise ValueError(
                     "This functionality is only supported for circuits with terminal measurements."
                 )
@@ -553,7 +571,7 @@ class SuperstaqJobV3(gss.job.Job, qiskit.providers.JobV1):
                     key[::-1]: value for key, value in counts.items()
                 }  # change endianess to match Qiskit
                 if qubit_indices:
-                    counts = qiskit.result.marginal_counts(counts, indices=qubit_indices)
+                    counts = qiskit.result.marginal_counts(counts, indices=list(qubit_indices))
             results_list.append(
                 {
                     "success": self.job_data.statuses[i] == "completed",

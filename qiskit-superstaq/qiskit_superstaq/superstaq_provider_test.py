@@ -69,7 +69,9 @@ def test_provider_args() -> None:
     assert isinstance(ss_provider._client, gss.superstaq_client._SuperstaqClientV3)
 
     with pytest.raises(ValueError, match=r"`api_version` can only take value 'v0.2.0' or 'v0.3.0'"):
-        _ = qss.SuperstaqProvider(api_key="MY_TOKEN", api_version="v0.1.0")  # type: ignore[call-overload]
+        qss.SuperstaqProvider(  # ty: ignore[no-matching-overload]
+            api_key="MY_TOKEN", api_version="v0.1.0"
+        )
 
 
 @patch.dict(os.environ, {"SUPERSTAQ_API_KEY": ""})
@@ -735,7 +737,7 @@ def test_dfe(mock_post: MagicMock, fake_superstaq_provider: MockSuperstaqProvide
 
     with pytest.raises(TypeError, match=r"should contain a single `qiskit.QuantumCircuit`"):
         fake_superstaq_provider.submit_dfe(
-            rho_1=([qc, qc], "ss_example_qpu"),
+            rho_1=([qc, qc], "ss_example_qpu"),  # ty: ignore[invalid-argument-type]
             rho_2=(qc, "ss_example_qpu"),
             num_random_bases=5,
             shots=100,
