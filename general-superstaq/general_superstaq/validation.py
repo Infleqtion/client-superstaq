@@ -18,7 +18,7 @@ import numbers
 import re
 import warnings
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, SupportsInt
 
 import numpy as np
 
@@ -43,7 +43,7 @@ def validate_integer_param(
     """
     param_name = f"`{parameter_name}=" if parameter_name is not None else "`"
     if not (
-        (hasattr(integer_param, "__int__") and int(integer_param) == integer_param)
+        (isinstance(integer_param, SupportsInt) and int(integer_param) == integer_param)
         or (isinstance(integer_param, str) and integer_param.isdecimal())
     ):
         raise TypeError(f"{param_name}{integer_param}` cannot be safely cast as an integer.")

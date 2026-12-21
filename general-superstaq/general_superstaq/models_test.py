@@ -51,7 +51,7 @@ def test_external_provider_credentials() -> None:
 
     # Old-style CQ credentials
     options_old = {"cq_token": {"access_token": "token"}, "project_id": "123", "org_id": "456"}
-    credentials = gss.models.ExternalProviderCredentials(**options_old)
+    credentials = gss.models.ExternalProviderCredentials.model_validate(options_old)
     assert credentials.cq_token == "token"
     assert credentials.cq_project_id == "123"
     assert credentials.cq_org_id == "456"

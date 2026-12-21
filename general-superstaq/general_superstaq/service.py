@@ -583,7 +583,8 @@ class Service(BaseService):
         Returns:
             A string containing the post request id.
         """
-        request_id = self._client.submit_atom_picture(bitmap=bitmap).get("request_id")
+        # `submit_atom_picture` is not implemented in v0.3.0 and takes `_bitmap` instead of `bitmap`
+        request_id = self._client.submit_atom_picture(bitmap=bitmap).get("request_id")  # ty: ignore[missing-argument, unknown-argument]
         return f"Submitted request for atom picture with ID: {request_id}"
 
 

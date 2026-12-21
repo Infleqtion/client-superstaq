@@ -36,7 +36,7 @@ import pathlib
 import sys
 import textwrap
 import time
-import urllib
+import urllib.parse
 import uuid
 import warnings
 from abc import ABC, abstractmethod
@@ -1497,7 +1497,7 @@ class _SuperstaqClientV3(_AbstractUserClient):
             raise ValueError("Must provide a user email to update the role of.")
         if new_role is None:
             raise ValueError("Must provide a new role to update the user with.")
-        request = gss.models.UpdateUserDetails(role=json_dict.get("role"))
+        request = gss.models.UpdateUserDetails.model_validate({"role": new_role})
         return self.put_request(f"/client/user/{user_email}", request.model_dump(exclude_none=True))
 
     def resource_estimate(self, json_dict: dict[str, str]) -> dict[str, list[dict[str, int]]]:
@@ -1570,7 +1570,7 @@ class _SuperstaqClientV3(_AbstractUserClient):
     ) -> list[str]:
         self._raise_not_implemented("submit_dfe")
 
-    def submit_atom_picture(self, _bitmap: npt.ArrayLike) -> Any:
+    def submit_atom_picture(self, _bitmap: npt.ArrayLike) -> NoReturn:  # ty: ignore[lost-keyword-for-regular-parameter]
         self._raise_not_implemented("submit_atom_picture")
 
     def process_dfe(self, job_ids: Sequence[str] | Sequence[uuid.UUID]) -> float:
