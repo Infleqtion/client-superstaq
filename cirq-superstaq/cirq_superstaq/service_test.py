@@ -33,6 +33,7 @@ import os
 import textwrap
 import uuid
 from collections.abc import Callable
+from typing import Literal
 from unittest import mock
 from unittest.mock import patch
 
@@ -102,11 +103,11 @@ def test_counts_to_results() -> None:
 
 def test_service_wrong_version() -> None:
     with pytest.raises(ValueError, match=r"`api_version` can only take value 'v0.2.0' or 'v0.3.0'"):
-        css.Service(api_version="v0.1.0")  # type: ignore[call-overload]
+        css.Service(api_version="v0.1.0")  # ty: ignore[no-matching-overload]
 
 
 @pytest.mark.parametrize("api_version", ["v0.2.0", "v0.3.0"])
-def test_service_resolve_target(api_version: gss.typing.ApiV2 | gss.typing.ApiV3) -> None:
+def test_service_resolve_target(api_version: Literal["v0.2.0", "v0.3.0"]) -> None:
     service = css.Service(api_key="key", default_target="ss_bar_qpu", api_version=api_version)
     assert service._resolve_target("ss_foo_qpu") == "ss_foo_qpu"
     assert service._resolve_target(None) == "ss_bar_qpu"
@@ -321,9 +322,7 @@ def test_service_sampler() -> None:
     q0 = cirq.LineQubit(0)
     circuit = cirq.Circuit(cirq.X(q0), cirq.measure(q0, key="a"))
     results = sampler.sample(program=circuit, repetitions=4)
-    pd.testing.assert_frame_equal(
-        results, pd.DataFrame(columns=["a"], index=[0, 1, 2, 3], data=[[0], [0], [0], [1]])
-    )
+    pd.testing.assert_frame_equal(results, pd.DataFrame({"a": [0, 0, 0, 1]}))
     mock_client.create_job.assert_called_once()
 
 
@@ -363,9 +362,7 @@ def test_service_samplerV3() -> None:
     q0 = cirq.LineQubit(0)
     circuit = cirq.Circuit(cirq.X(q0), cirq.measure(q0, key="a"))
     results = sampler.sample(program=circuit, repetitions=4)
-    pd.testing.assert_frame_equal(
-        results, pd.DataFrame(columns=["a"], index=[0, 1, 2, 3], data=[[0], [0], [0], [1]])
-    )
+    pd.testing.assert_frame_equal(results, pd.DataFrame({"a": [0, 0, 0, 1]}))
     mock_client.create_job.assert_called_once()
 
 
@@ -1179,7 +1176,7 @@ def test_service_dfe(mock_post: mock.MagicMock) -> None:
 
     with pytest.raises(TypeError, match=r"should contain a single `cirq.Circuit`"):
         service.submit_dfe(
-            rho_1=([circuit, circuit], "ss_example_qpu"),  # type: ignore[arg-type]
+            rho_1=([circuit, circuit], "ss_example_qpu"),  # ty: ignore[invalid-argument-type]
             rho_2=(circuit, "ss_example_qpu"),
             num_random_bases=5,
             shots=100,

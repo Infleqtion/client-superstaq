@@ -97,7 +97,8 @@ class QuditSwapGate(cirq.Gate, cirq.InterchangeableQubitsGate):
     def _json_dict_(self) -> dict[str, Any]:
         return cirq.obj_to_dict_helper(self, ["dimension"])
 
-    def __pow__(self, exponent: cirq.TParamVal) -> QuditSwapGate | cirq.IdentityGate | None:
+    # Keep `exponent` instead of `power` for backwards compatibility
+    def __pow__(self, exponent: cirq.TParamVal) -> QuditSwapGate | cirq.IdentityGate | None:  # ty: ignore[lost-keyword-for-regular-parameter]
         if not cirq.is_parameterized(exponent):
             if exponent % 2 == 1:
                 return self
@@ -137,7 +138,7 @@ class PermutationGate(cirq.QubitPermutationGate):
             qudits = [qubits[qs.index(q)] for q in op.qubits]
             yield css.qudit_swap_op(*qudits)
 
-    def __pow__(self, exponent: cirq.TParamVal) -> PermutationGate:
+    def __pow__(self, exponent: cirq.TParamVal) -> PermutationGate:  # ty: ignore[lost-keyword-for-regular-parameter]
         if exponent == 1:
             return self
         if exponent == -1:
@@ -227,7 +228,7 @@ class MovementGate(PermutationGate):
         return NotImplemented
 
     # Type check override necessary because `cirq.QubitPermutationGate` uses legacy `tuple` output
-    def _circuit_diagram_info_(self, args: cirq.CircuitDiagramInfoArgs) -> cirq.CircuitDiagramInfo:  # type: ignore[override]
+    def _circuit_diagram_info_(self, args: cirq.CircuitDiagramInfoArgs) -> cirq.CircuitDiagramInfo:  # ty: ignore[incompatible-method-override]
         if args.use_unicode_characters:
             lline, rline = "┤├"
         else:
@@ -853,7 +854,7 @@ class QubitSubspaceGate(cirq.Gate, cirq.InterchangeableQubitsGate):
     def _json_dict_(self) -> dict[str, object]:
         return cirq.obj_to_dict_helper(self, ["sub_gate", "qid_shape", "subspaces"])
 
-    def __pow__(self, exponent: cirq.TParamVal) -> QubitSubspaceGate | None:
+    def __pow__(self, exponent: cirq.TParamVal) -> QubitSubspaceGate | None:  # ty: ignore[lost-keyword-for-regular-parameter]
         exp_gate = cirq.pow(self._sub_gate, exponent, None)
         if exp_gate is None:
             return NotImplemented

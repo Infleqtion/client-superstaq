@@ -22,12 +22,12 @@ import general_superstaq as gss
 import requests
 
 import cirq_superstaq as css
-from cirq_superstaq.worker import Worker
+import cirq_superstaq.worker
 
 
 @mock.patch("requests.Session.get")
 def test_get_next_task(mock_get: mock.MagicMock) -> None:
-    worker = Worker("token")
+    worker = css.worker.Worker("token")
     assert worker._client.client_name == "CirqWorker"
     assert worker._client.circuit_type == gss.models.CircuitType.CIRQ
 
@@ -65,7 +65,7 @@ def test_get_next_task(mock_get: mock.MagicMock) -> None:
 
 @mock.patch("requests.Session.get")
 def test_get_task_status(mock_get: mock.MagicMock) -> None:
-    worker = Worker("token")
+    worker = css.worker.Worker("token")
 
     task_id = str(uuid.uuid4())
     worker_task_status = gss.models.WorkerTaskStatus(
@@ -83,7 +83,7 @@ def test_get_task_status(mock_get: mock.MagicMock) -> None:
 
 @mock.patch("requests.Session.post")
 def test_post_task_status(mock_post: mock.MagicMock) -> None:
-    worker = Worker("token")
+    worker = css.worker.Worker("token")
 
     task_id = str(uuid.uuid4())
 
@@ -128,7 +128,7 @@ def test_post_task_status(mock_post: mock.MagicMock) -> None:
 
 @mock.patch("requests.Session.put")
 def test_update_target_status(mock_put: mock.MagicMock) -> None:
-    worker = Worker("token")
+    worker = css.worker.Worker("token")
     worker.update_target_status(
         status=gss.models.TargetStatus.RETIRED,
     )

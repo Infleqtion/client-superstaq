@@ -105,7 +105,8 @@ class ZZSwapGate(cirq.Gate, cirq.ops.gate_features.InterchangeableQubitsGate):
     def _value_equality_approximate_values_(self) -> cirq.PeriodicValue:
         return cirq.PeriodicValue(self.theta, 2 * np.pi)
 
-    def __pow__(self, exponent: cirq.TParamVal) -> ZZSwapGate | cirq.ZZPowGate | NotImplementedType:
+    # Keep `exponent` instead of `power` for backwards compatibility
+    def __pow__(self, exponent: cirq.TParamVal) -> ZZSwapGate | cirq.ZZPowGate | NotImplementedType:  # ty: ignore[lost-keyword-for-regular-parameter]
         if exponent % 2 == 1:
             return ZZSwapGate(exponent * self.theta)
         if exponent % 2 == 0:
@@ -385,7 +386,7 @@ class AceCR(cirq.Gate):
             self.sandwich_rx_rads, other.sandwich_rx_rads, 2 * np.pi, atol=atol
         )
 
-    def __pow__(self, exponent: cirq.TParamVal) -> css.AceCR:
+    def __pow__(self, exponent: cirq.TParamVal) -> css.AceCR:  # ty: ignore[lost-keyword-for-regular-parameter]
         if exponent == 1:
             return self
 
@@ -428,7 +429,8 @@ class Barrier(cirq.ops.IdentityGate, cirq.InterchangeableQubitsGate):
     Otherwise equivalent to the identity gate.
     """
 
-    def _decompose_(self, qubits: tuple[cirq.Qid, ...]) -> NotImplementedType:
+    # Disallow decomposition so that Cirq doesn't remove the barrier as an identity gate
+    def _decompose_(self, qubits: tuple[cirq.Qid, ...]) -> NotImplementedType:  # ty: ignore[incompatible-method-override]
         return NotImplemented
 
     def _commutes_(self, other: object, atol: float = 1e-8) -> bool:
@@ -653,7 +655,7 @@ class ParallelGates(cirq.Gate, cirq.InterchangeableQubitsGate):
     def _from_json_dict_(cls, component_gates: list[cirq.Gate], **_kwargs: object) -> ParallelGates:
         return cls(*component_gates)
 
-    def __pow__(self, exponent: cirq.TParamVal) -> ParallelGates:
+    def __pow__(self, exponent: cirq.TParamVal) -> ParallelGates:  # ty: ignore[lost-keyword-for-regular-parameter]
         exponentiated_gates = [gate**exponent for gate in self.component_gates]
         return ParallelGates(*exponentiated_gates)
 
@@ -729,7 +731,7 @@ class RGate(cirq.PhasedXPowGate):
         """
         return self.exponent * _pi(self.exponent)
 
-    def __pow__(self, power: cirq.TParamVal) -> RGate:
+    def __pow__(self, power: cirq.TParamVal) -> RGate:  # ty: ignore[lost-keyword-for-regular-parameter]
         return RGate(power * self.theta, self.phi)
 
     def _equal_up_to_global_phase_(
@@ -833,7 +835,7 @@ class ParallelRGate(cirq.ParallelGate, cirq.InterchangeableQubitsGate):
         """
         return self.sub_gate.theta
 
-    def __pow__(self, power: cirq.TParamVal) -> ParallelRGate:
+    def __pow__(self, power: cirq.TParamVal) -> ParallelRGate:  # ty: ignore[lost-keyword-for-regular-parameter]
         return ParallelRGate(power * self.theta, self.phi, self.num_copies)
 
     def _equal_up_to_global_phase_(
@@ -965,7 +967,7 @@ class StrippedCZGate(cirq.Gate):
     def _trace_distance_bound_(self) -> float:
         return 1.0
 
-    def __pow__(
+    def __pow__(  # ty: ignore[lost-keyword-for-regular-parameter]
         self, exponent: cirq.TParamVal
     ) -> StrippedCZGate | cirq.IdentityGate | ParallelGates | cirq.DiagonalGate:
         if exponent == 0:

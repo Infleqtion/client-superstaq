@@ -234,6 +234,7 @@ def test_movement_gate() -> None:
 def test_move() -> None:
     q2, q3, q4 = cirq.LineQubit.range(2, 5)
     op = css.move({q2: q3, q3: q4})
+    assert isinstance(op, cirq.GateOperation)
     assert op.gate == css.MovementGate({0: 1, 1: 2})
     assert op == css.MovementGate({0: 1, 1: 2}).on(q2, q3, q4)
     assert op == op**1
@@ -269,6 +270,7 @@ def test_move() -> None:
 
     qt5, qt6, qt7 = cirq.LineQid.range(5, 8, dimension=3)
     op = css.move({qt6: qt5, qt7: qt6})
+    assert isinstance(op, cirq.GateOperation)
     assert op.gate == css.MovementGate({1: 0, 2: 1}, dimension=3)
     assert op == css.MovementGate({1: 0, 2: 1}, dimension=3).on(qt5, qt6, qt7)
     assert op == op**1

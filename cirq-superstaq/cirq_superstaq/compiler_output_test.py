@@ -210,6 +210,7 @@ def test_read_json_pulse_gate_circuits() -> None:
     assert out.circuits == [circuit, circuit]
 
     pulse_output = out.pulse_gate_circuits
+    assert isinstance(pulse_output, list)
     assert pulse_output == [qc_pulse, qc_pulse]
     assert all(hasattr(p_out, "op_start_times") for p_out in pulse_output)
     assert pulse_output[1].op_start_times == [0, 100]

@@ -17,10 +17,14 @@ from __future__ import annotations
 import importlib.util
 import warnings
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import cirq
 
 import cirq_superstaq as css
+
+if TYPE_CHECKING:
+    import qiskit
 
 SUPERSTAQ_RESOLVERS = [
     css.ops.qudit_gates.custom_resolver,
@@ -56,7 +60,8 @@ def deserialize_circuits(serialized_circuits: str) -> list[cirq.Circuit]:
     except ImportError:
         pass
     else:  # pragma: no cover (takes too long to install in CI)
-        resolvers.append(JSON_RESOLVER)
+        # Pass `cirq_type` positionally since `JSON_RESOLVER` is a `dict.get` method
+        resolvers.append(lambda cirq_type: JSON_RESOLVER(cirq_type, None))
 
     circuits = cirq.read_json(json_text=serialized_circuits, resolvers=resolvers)
     if isinstance(circuits, cirq.Circuit):
@@ -68,7 +73,7 @@ def deserialize_qiskit_circuits(
     serialized_qiskit_circuits: str,
     circuits_is_list: bool,
     pulse_start_times: Sequence[Sequence[int]] | None = None,
-) -> list[object] | None:
+) -> list[qiskit.QuantumCircuit] | None:
     """Deserializes `qiskit.QuantumCircuit` objects, if possible; otherwise warns the user.
 
     Args:

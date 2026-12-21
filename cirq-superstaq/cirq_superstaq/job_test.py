@@ -724,13 +724,13 @@ def test_job_counts_poll(
 
 def test_job_counts_pollV3(jobV3: css.JobV3, job_dictV3: dict[str, object]) -> None:
     # Start in a non-terminal state with no counts yet
-    jobV3._job_data = gss.models.JobData(
-        **modifiy_job_result(job_dictV3, statuses=["running"], counts=[None])
+    jobV3._job_data = gss.models.JobData.model_validate(
+        modifiy_job_result(job_dictV3, statuses=["running"], counts=[None])
     )
 
     # When `counts()` polls, simulate the job completing and counts becoming available:
     def _complete_job(*_args: object, **_kwargs: object) -> None:
-        jobV3._job_data = gss.models.JobData(**job_dictV3)
+        jobV3._job_data = gss.models.JobData.model_validate(job_dictV3)
 
     with mock.patch.object(jobV3, "wait_until_terminal_state", side_effect=_complete_job) as wait:
         assert jobV3.counts(index=0, timeout_seconds=100, polling_seconds=25) == {"11": 1}
@@ -756,8 +756,8 @@ def test_job_counts_poll_timeout(
 
 def test_jobv3_status(jobV3: css.JobV3, job_dictV3: dict[str, object]) -> None:
     # Update `_job_data` to a failed job
-    jobV3._job_data = gss.models.JobData(
-        **modifiy_job_result(job_dictV3, statuses=["failed", "failed"], counts=[None, None])
+    jobV3._job_data = gss.models.JobData.model_validate(
+        modifiy_job_result(job_dictV3, statuses=["failed", "failed"], counts=[None, None])
     )
     assert all(isinstance(jobV3.status(index=i), gss.models.CircuitStatus) for i in range(2))
     assert all(jobV3.status(index=i) == "failed" for i in range(2))
@@ -765,8 +765,8 @@ def test_jobv3_status(jobV3: css.JobV3, job_dictV3: dict[str, object]) -> None:
 
 def test_job_counts_poll_timeoutV3(jobV3: css.JobV3, job_dictV3: dict[str, object]) -> None:
     # Update `_job_data` to a still running job
-    jobV3._job_data = gss.models.JobData(
-        **modifiy_job_result(job_dictV3, statuses=["running"], counts=[None])
+    jobV3._job_data = gss.models.JobData.model_validate(
+        modifiy_job_result(job_dictV3, statuses=["running"], counts=[None])
     )
 
     with (
