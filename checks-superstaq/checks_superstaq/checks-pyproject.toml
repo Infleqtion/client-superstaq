@@ -147,6 +147,23 @@ no_implicit_optional = true
 non_interactive = true
 show_error_codes = true
 
+[tool.ty]
+src.exclude = [ "**/*.ipynb" ]
+environment.extra-paths = [ "typings" ]
+environment.root = [
+  "checks-superstaq",
+  "cirq-superstaq",
+  "general-superstaq",
+  "qiskit-superstaq",
+  "supermarq-benchmarks",
+]
+rules.missing-type-argument = "error"
+rules.pydantic-discarded-extra-argument = "error"
+rules.redundant-cast = "error"
+rules.unused-ignore-comment = "error"
+rules.unused-type-ignore-comment = "error"
+analysis.allowed-unresolved-imports = [ "locust.**", "qtrl.**", "stimcirq" ]
+
 [tool.pytest]
 addopts = [ "--disable-socket" ]
 filterwarnings = [
