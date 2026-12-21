@@ -1570,7 +1570,7 @@ class _SuperstaqClientV3(_AbstractUserClient):
     ) -> list[str]:
         self._raise_not_implemented("submit_dfe")
 
-    def submit_atom_picture(self, _bitmap: npt.ArrayLike) -> NoReturn:  # ty: ignore[lost-keyword-for-regular-parameter]
+    def submit_atom_picture(self, bitmap: npt.ArrayLike) -> NoReturn:
         self._raise_not_implemented("submit_atom_picture")
 
     def process_dfe(self, job_ids: Sequence[str] | Sequence[uuid.UUID]) -> float:

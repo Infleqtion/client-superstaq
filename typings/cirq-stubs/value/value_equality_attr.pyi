@@ -18,17 +18,17 @@
 from collections.abc import Callable
 from typing import TypeVar, overload
 
-_T = TypeVar("_T", bound=type)
+_ClassT = TypeVar("_ClassT", bound=type)
 
 @overload
 def value_equality(
-    cls: _T,
+    cls: _ClassT,
     *,
     unhashable: bool = ...,
     distinct_child_types: bool = ...,
     manual_cls: bool = ...,
     approximate: bool = ...,
-) -> _T: ...
+) -> _ClassT: ...
 @overload
 def value_equality(
     *,
@@ -36,4 +36,4 @@ def value_equality(
     distinct_child_types: bool = ...,
     manual_cls: bool = ...,
     approximate: bool = ...,
-) -> Callable[[_T], _T]: ...
+) -> Callable[[_ClassT], _ClassT]: ...
