@@ -513,7 +513,7 @@ def test_service_aqt_compile_single(mock_post_request: mock.MagicMock) -> None:
         {
             "cirq_circuits": css.serialization.serialize_circuits(cirq.Circuit()),
             "target": "aqt_keysight_qpu",
-            "options": '{\n  "test_options": "yes"\n}',
+            "options": cirq.to_json({"test_options": "yes"}),
         },
     )
 
