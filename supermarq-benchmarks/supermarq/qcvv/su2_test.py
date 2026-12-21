@@ -273,7 +273,7 @@ def test_result_missing_data() -> None:
                 "10": 0.0,
                 "11": 1 - decay(2, 0.25, 0.975),
             },
-            index=[0],
+            index=pd.RangeIndex(1),
         ),
     )
     result._analyze()

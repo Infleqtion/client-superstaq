@@ -17,7 +17,6 @@ import inspect
 import re
 import textwrap
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
 
 import cirq
 import cirq_superstaq as css
@@ -25,18 +24,17 @@ import general_superstaq as gss
 import numpy as np
 import pytest
 import qiskit
+import qiskit.circuit.classical.expr
+import qiskit.quantum_info
 import qiskit_superstaq as qss
 import sympy
 
 import supermarq as sm
 
-if TYPE_CHECKING:
-    import _pytest
-
 
 def parametrize_over_qiskit_gates(
     *trial_gates: qiskit.circuit.Instruction,
-) -> _pytest.mark.structures.MarkDecorator:
+) -> pytest.MarkDecorator:
     ids = [f"{gate.base_class.__name__}:{gate.name}" for gate in trial_gates]
     return pytest.mark.parametrize("trial_gate", trial_gates, ids=ids)
 
@@ -68,7 +66,7 @@ def _operations_are_equivalent(
 
 
 def _gates_are_equivalent(
-    qiskit_inst: qiskit.circuit.Instruction,
+    qiskit_inst: qiskit.circuit.Instruction | qiskit.QuantumCircuit,
     cirq_gate: cirq.Gate,
     ignore_global_phase: bool = False,
 ) -> bool:
@@ -85,7 +83,7 @@ def _gates_are_equivalent(
     return np.allclose(cirq_unitary, qiskit_unitary)
 
 
-def trial_qiskit_static_gates() -> list[qiskit.circuit.Gate]:
+def trial_qiskit_static_gates() -> list[qiskit.circuit.Instruction]:
     return [qiskit_gate_type() for qiskit_gate_type in sm.converters.qiskit._qiskit_static_gates]
 
 
@@ -104,9 +102,9 @@ def trial_qiskit_pow_gates() -> list[qiskit.circuit.Gate]:
     return qiskit_gates
 
 
-def trial_qiskit_param_gates() -> list[qiskit.circuit.Gate]:
+def trial_qiskit_param_gates() -> list[qiskit.circuit.Instruction]:
     rng = np.random.default_rng()
-    qiskit_gates = [
+    qiskit_gates: list[qiskit.circuit.Instruction] = [
         qiskit.circuit.Barrier(3),
         qiskit.circuit.Delay(rng.uniform(0, 10), unit="ps"),
         qiskit.circuit.Delay(rng.uniform(0, 10), unit="ns"),
@@ -121,7 +119,7 @@ def trial_qiskit_param_gates() -> list[qiskit.circuit.Gate]:
         qiskit.circuit.library.RGate(*rng.uniform(-2 * np.pi, 2 * np.pi, size=2)),
         qss.ZZSwapGate(rng.uniform(-2 * np.pi, 2 * np.pi)),
         qss.StrippedCZGate(rng.uniform(0, 2 * np.pi)),
-        qiskit.circuit.library.PermutationGate(rng.permutation(4)),
+        qiskit.circuit.library.PermutationGate(rng.permutation(4).tolist()),
     ]
 
     # meta: make sure we've covered every gate type in _qiskit_param_gates
@@ -167,9 +165,9 @@ def trial_controlled_gates() -> list[qiskit.circuit.ControlledGate]:
     return qiskit_gates
 
 
-def trial_keep_definition_gates() -> list[qiskit.circuit.ControlledGate]:
+def trial_keep_definition_gates() -> list[qiskit.circuit.Gate]:
     # An example of every gate in _keep_qiskit_definition
-    qiskit_gates = [
+    qiskit_gates: list[qiskit.circuit.Gate] = [
         qiskit.circuit.library.C3SXGate(),
         qiskit.circuit.library.C3XGate(),
         qiskit.circuit.library.C4XGate(),
@@ -177,7 +175,7 @@ def trial_keep_definition_gates() -> list[qiskit.circuit.ControlledGate]:
         qiskit.circuit.library.CSwapGate(),
         qiskit.circuit.library.MCXGrayCode(5),
         qiskit.circuit.library.MCXRecursive(3),
-        qiskit.circuit.library.MCXVChain(3, 2),
+        qiskit.circuit.library.MCXVChain(3, dirty_ancillas=True),
         qiskit.circuit.library.MCXVChain(3),
         qiskit.circuit.library.MCMTGate(qiskit.circuit.library.RYGate(1.23), 2, 2),
     ]
@@ -195,6 +193,7 @@ def test_gate_maps() -> None:
 
     # static gates should have no arguments aside from (possibly) "label"
     for qiskit_gate_type, cirq_gate in sm.converters.qiskit._qiskit_static_gates.items():
+        assert isinstance(qiskit_gate_type, type)
         init_args = set(inspect.signature(qiskit_gate_type.__init__).parameters)
         assert init_args.issubset(standard_args)
         if cirq.has_unitary(cirq_gate):
@@ -205,6 +204,7 @@ def test_gate_maps() -> None:
 
     # pow gates should have a single argument aside from (possibly) "label"
     for qiskit_gate_type, cirq_gate in sm.converters.qiskit._qiskit_pow_gates.items():
+        assert isinstance(qiskit_gate_type, type)
         assert issubclass(qiskit_gate_type, qiskit.circuit.Gate)
 
         init_args = set(inspect.signature(qiskit_gate_type.__init__).parameters)
@@ -257,14 +257,18 @@ def test_swap_endianness(num_qubits: int) -> None:
 @parametrize_over_qiskit_gates(*trial_qiskit_static_gates())
 def test_convert_gate_static(trial_gate: qiskit.circuit.Instruction) -> None:
     cirq_gate = sm.converters.qiskit.qiskit_gate_to_cirq_gate(trial_gate)
-    assert cirq_gate is sm.converters.qiskit._qiskit_static_gates[trial_gate.base_class]
+    assert cirq_gate is not None
+    assert cirq_gate is sm.converters.qiskit._qiskit_static_gates.get(trial_gate.base_class)
 
 
 @parametrize_over_qiskit_gates(*trial_qiskit_pow_gates())
 def test_convert_gate_pow(trial_gate: qiskit.circuit.Instruction) -> None:
     cirq_gate = sm.converters.qiskit.qiskit_gate_to_cirq_gate(trial_gate)
+    assert cirq_gate is not None
     exponent: float = trial_gate.params[0] / np.pi
-    assert cirq_gate == sm.converters.qiskit._qiskit_pow_gates[trial_gate.base_class] ** exponent
+    base_gate = sm.converters.qiskit._qiskit_pow_gates.get(trial_gate.base_class)
+    assert base_gate is not None
+    assert cirq_gate == base_gate**exponent
     assert _gates_are_equivalent(trial_gate, cirq_gate)
 
 
@@ -534,7 +538,7 @@ def test_handle_qiskit_circuit() -> None:
 
     for qiskit_gate in trial_qiskit_static_gates():
         # this test compares the unitary effect of each circuit, so skip over nonunitary ops
-        if cirq.has_unitary(sm.converters.qiskit._qiskit_static_gates[qiskit_gate.base_class]):
+        if cirq.has_unitary(sm.converters.qiskit.qiskit_gate_to_cirq_gate(qiskit_gate)):
             trial_gates.append(qiskit_gate)
 
     total_qubits = max(qiskit_gate.num_qubits for qiskit_gate in trial_gates)
@@ -644,7 +648,7 @@ def test_handle_qiskit_circuit_with_classical_bits() -> None:
 
     x_adj_circuit = qiskit.QuantumCircuit(2, 1)
     x_adj_circuit.measure(0, 0)
-    x_adj_circuit = x_adj_circuit.compose(x_flip_circuit, [1], [0])
+    x_adj_circuit.compose(x_flip_circuit, [1], [0], inplace=True)
 
     z_flip_circuit = qiskit.QuantumCircuit(1, 1)
     with z_flip_circuit.if_test((z_flip_circuit.cregs[0], 1)):
@@ -653,7 +657,7 @@ def test_handle_qiskit_circuit_with_classical_bits() -> None:
     z_adj_circuit = qiskit.QuantumCircuit(2, 1)
     z_adj_circuit.h(0)
     z_adj_circuit.measure(0, 0)
-    z_adj_circuit = z_adj_circuit.compose(z_flip_circuit, [1], [0])
+    z_adj_circuit.compose(z_flip_circuit, [1], [0], inplace=True)
 
     qiskit_circuit = qiskit.QuantumCircuit(4, 4)
     qiskit_circuit.h(2)
@@ -661,8 +665,8 @@ def test_handle_qiskit_circuit_with_classical_bits() -> None:
     qiskit_circuit.cx(0, 2)
     qiskit_circuit.barrier(0, 2, 3)
     qiskit_circuit.reset([0, 2, 3])
-    qiskit_circuit = qiskit_circuit.compose(z_adj_circuit, [0, 3], [1])
-    qiskit_circuit = qiskit_circuit.compose(x_adj_circuit, [2, 3], [2])
+    qiskit_circuit.compose(z_adj_circuit, [0, 3], [1], inplace=True)
+    qiskit_circuit.compose(x_adj_circuit, [2, 3], [2], inplace=True)
 
     cirq_circuit, _ = sm.converters.qiskit._handle_qiskit_circuit(
         qiskit_circuit, qubits, measurement_keys
@@ -1117,6 +1121,7 @@ def test_cirq_gate_to_qiskit_gate_unknown() -> None:
     assert _gates_are_equivalent(qiskit_gate, cirq_gate, ignore_global_phase=True)
 
     qubits = cirq.LineQid.for_gate(cirq_gate)
+    assert isinstance(qiskit_gate, qiskit.circuit.Instruction)
     assert qiskit_gate.definition == sm.converters.cirq_to_qiskit(
         cirq.Circuit(cirq.decompose_once(cirq_gate(*qubits))), qubits
     )

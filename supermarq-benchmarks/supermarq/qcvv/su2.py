@@ -44,7 +44,7 @@ from tqdm.contrib.itertools import product
 from supermarq.qcvv.base_experiment import QCVVExperiment, QCVVResults, Sample
 
 if TYPE_CHECKING:
-    from typing import Self
+    from typing_extensions import Self
 
 
 def decay(x: float, single_qubit_noise: float, two_qubit_gate_fidelity: float) -> float:

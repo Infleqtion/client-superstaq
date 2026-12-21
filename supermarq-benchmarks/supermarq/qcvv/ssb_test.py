@@ -238,7 +238,7 @@ def test_results_no_data() -> None:
         experiment=SSB(num_circuits=10, cycle_depths=[2, 3, 5]),
         data=pd.DataFrame(
             {"initial_sss_index": 4, "num_cz_gates": 2, "00": 1.0, "01": 0.0, "10": 0.0, "11": 0.0},
-            index=[0],
+            index=pd.RangeIndex(1),
         ),
     )
     results._analyze()

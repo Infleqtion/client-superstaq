@@ -13,8 +13,8 @@
 # limitations under the License.
 from __future__ import annotations
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 import numpy as np
 from matplotlib.colors import Normalize
 from matplotlib.lines import Line2D
@@ -104,7 +104,7 @@ def test_annotate_heatmap() -> None:
     supermarq.plotting.annotate_heatmap(
         im,
         data=data,
-        valfmt=mpl.ticker.StrMethodFormatter("${x:.2f}"),
+        valfmt=matplotlib.ticker.StrMethodFormatter("${x:.2f}"),
         textcolors=("black", "white"),
         threshold=0.5,
     )

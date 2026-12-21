@@ -21,18 +21,19 @@ import cirq
 import cirq_superstaq as css
 import general_superstaq as gss
 import numpy as np
+import qiskit
+import qiskit.circuit.classical.expr
+import qiskit_superstaq as qss
+import sympy
 
 if TYPE_CHECKING:
     import numpy.typing as npt
-import qiskit
-import qiskit_superstaq as qss
-import sympy
 
 CIRCUIT_TYPE = TypeVar("CIRCUIT_TYPE", bound=cirq.AbstractCircuit)
 
 # Gates with no arguments (aside from possibly `label`), such that qiskit_gate() <==> cirq_gate.
 # All unitaries must have the same global phase.
-_qiskit_static_gates: dict[type[qiskit.circuit.Instruction], cirq.Gate] = {
+_qiskit_static_gates: dict[Callable[[], qiskit.circuit.Instruction], cirq.Gate] = {
     qiskit.circuit.library.IGate: cirq.I,
     qiskit.circuit.library.HGate: cirq.H,
     qiskit.circuit.library.XGate: cirq.X,
@@ -53,7 +54,7 @@ _qiskit_static_gates: dict[type[qiskit.circuit.Instruction], cirq.Gate] = {
 }
 
 # Static gates mapped from cirq and qiskit
-_cirq_static_gates: dict[cirq.Gate, qiskit.circuit.Gate] = {
+_cirq_static_gates: dict[cirq.Gate, Callable[[], qiskit.circuit.Instruction]] = {
     cirq.I: qiskit.circuit.library.IGate,
     cirq.X: qiskit.circuit.library.XGate,
     cirq.Y: qiskit.circuit.library.YGate,
@@ -77,7 +78,7 @@ _cirq_static_gates: dict[cirq.Gate, qiskit.circuit.Gate] = {
 
 # Rotation gates with exactly one argument (aside from possibly `label`), with one-to-one mapping
 # between `qiskit_gate(z * pi)` and `cirq_gate**z`. Unitaries must have the same global phase.
-_qiskit_pow_gates: dict[type[qiskit.circuit.Instruction], cirq.EigenGate] = {
+_qiskit_pow_gates: dict[Callable[[float], qiskit.circuit.Gate], cirq.EigenGate] = {
     qiskit.circuit.library.PhaseGate: cirq.Z,
     qiskit.circuit.library.U1Gate: cirq.Z,
     qiskit.circuit.library.RXGate: cirq.rx(np.pi),
@@ -91,7 +92,7 @@ _qiskit_pow_gates: dict[type[qiskit.circuit.Instruction], cirq.EigenGate] = {
 }
 
 # Single-parameter rotation gates mapped from cirq to qiskit
-_cirq_pow_gates: dict[type[cirq.EigenGate], type[qiskit.circuit.Gate]] = {
+_cirq_pow_gates: dict[type[cirq.EigenGate], Callable[[float], qiskit.circuit.Gate]] = {
     cirq.XPowGate: qiskit.circuit.library.RXGate,
     cirq.YPowGate: qiskit.circuit.library.RYGate,
     cirq.ZPowGate: qiskit.circuit.library.RZGate,
@@ -103,6 +104,17 @@ _cirq_pow_gates: dict[type[cirq.EigenGate], type[qiskit.circuit.Gate]] = {
     css.DDPowGate: qss.DDGate,
 }
 
+
+def _convert_delay(inst: qiskit.circuit.Instruction) -> cirq.WaitGate:
+    assert isinstance(inst, qiskit.circuit.Delay)
+    return cirq.WaitGate(_get_cirq_duration(inst.duration, inst.unit))
+
+
+def _convert_permutation(inst: qiskit.circuit.Instruction) -> cirq.QubitPermutationGate:
+    assert isinstance(inst, qiskit.circuit.library.PermutationGate)
+    return cirq.QubitPermutationGate([list(inst.pattern).index(i) for i in range(inst.num_qubits)])
+
+
 # Other parameterized gates, such that `cirq_gate == _qiskit_param_gates[type(inst)](inst)`.
 # Unitaries must have the same global phase.
 _qiskit_param_gates: dict[
@@ -112,15 +124,26 @@ _qiskit_param_gates: dict[
     qiskit.circuit.library.Barrier: lambda inst: css.Barrier(inst.num_qubits),
     qss.ZZSwapGate: lambda inst: css.ZZSwapGate(*inst.params),
     qss.AceCR: lambda inst: css.AceCR(*inst.params),
-    qiskit.circuit.Delay: lambda inst: cirq.WaitGate(_get_cirq_duration(inst.duration, inst.unit)),
+    qiskit.circuit.Delay: _convert_delay,
     qss.StrippedCZGate: lambda inst: css.StrippedCZGate(*inst.params),
-    qiskit.circuit.library.PermutationGate: lambda inst: cirq.QubitPermutationGate(
-        [list(inst.pattern).index(i) for i in range(inst.num_qubits)]
-    ),
+    qiskit.circuit.library.PermutationGate: _convert_permutation,
 }
 
+
+def _convert_parallel_gates(gate: css.ParallelGates) -> qss.ParallelGates:
+    components = []
+    for component in gate.component_gates:
+        converted = cirq_gate_to_qiskit_gate(component)
+        if TYPE_CHECKING:
+            assert isinstance(converted, qiskit.circuit.Gate)
+        components.append(converted)
+    return qss.ParallelGates(*components)
+
+
 # Parametrized gates mapped from cirq to qiskit
-_cirq_param_gates: dict[type[cirq.Gate], Callable[[Any], qiskit.QuantumCircuit]] = {
+_cirq_param_gates: dict[
+    type[cirq.Gate], Callable[[Any], qiskit.circuit.Instruction | qiskit.QuantumCircuit]
+] = {
     cirq.circuits.qasm_output.QasmUGate: lambda cirq_gate: qiskit.circuit.library.UGate(
         cirq_gate.theta * np.pi, cirq_gate.phi * np.pi, cirq_gate.lmda * np.pi
     ),
@@ -140,9 +163,7 @@ _cirq_param_gates: dict[type[cirq.Gate], Callable[[Any], qiskit.QuantumCircuit]]
     css.ZZSwapGate: lambda cirq_gate: qss.ZZSwapGate(cirq_gate.theta),
     css.AceCR: lambda cirq_gate: qss.AceCR(cirq_gate.rads, cirq_gate.sandwich_rx_rads),
     css.StrippedCZGate: lambda cirq_gate: qss.StrippedCZGate(cirq_gate.rz_rads),
-    css.ParallelGates: lambda cirq_gate: qss.ParallelGates(
-        *[cirq_gate_to_qiskit_gate(gate) for gate in cirq_gate.component_gates]
-    ),
+    css.ParallelGates: _convert_parallel_gates,
     cirq.MatrixGate: lambda cirq_gate: qiskit.circuit.library.UnitaryGate(
         swap_endianness(cirq.unitary(cirq_gate)), label=cirq_gate._name
     ),
@@ -399,7 +420,7 @@ def cirq_classical_control_to_qiskit(
     return condition
 
 
-def _cirq_op_to_custom_gate(op: cirq.Operation) -> qiskit.circuit.Gate:
+def _cirq_op_to_custom_gate(op: cirq.Operation) -> qiskit.circuit.Instruction:
     decomp = cirq.decompose_once(op, default=None)
     if decomp is None:
         raise NotImplementedError(f"Unable to convert {op} to qiskit.")
@@ -408,8 +429,10 @@ def _cirq_op_to_custom_gate(op: cirq.Operation) -> qiskit.circuit.Gate:
     return subcircuit.to_instruction()
 
 
-def cirq_gate_to_qiskit_gate(cirq_gate: cirq.Gate) -> qiskit.circuit.Gate:
-    """Convert a single `cirq.Gate` to a qiskit Gate."""
+def cirq_gate_to_qiskit_gate(
+    cirq_gate: cirq.Gate,
+) -> qiskit.circuit.Instruction | qiskit.QuantumCircuit:
+    """Convert a single `cirq.Gate` to a qiskit instruction or circuit."""
     if cirq_gate in _cirq_static_gates:
         return _cirq_static_gates[cirq_gate]()
 
@@ -424,6 +447,8 @@ def cirq_gate_to_qiskit_gate(cirq_gate: cirq.Gate) -> qiskit.circuit.Gate:
     if isinstance(cirq_gate, cirq.ControlledGate):
         ctrl_state = "".join("0" if 0 in val else "1" for val in cirq_gate.control_values)[::-1]
         base_gate = cirq_gate_to_qiskit_gate(cirq_gate.sub_gate)
+        if TYPE_CHECKING:
+            assert isinstance(base_gate, (qiskit.circuit.Gate, qiskit.QuantumCircuit))
         return base_gate.control(cirq_gate.num_controls(), ctrl_state=ctrl_state)
 
     if isinstance(cirq_gate, cirq.WaitGate):
@@ -462,7 +487,9 @@ def qiskit_to_cirq(
     return cirq_circuit
 
 
-def qiskit_gate_to_cirq_gate(inst: qiskit.circuit.Instruction) -> cirq.Gate | None:
+def qiskit_gate_to_cirq_gate(
+    inst: qiskit.circuit.Instruction | qiskit.QuantumCircuit,
+) -> cirq.Gate | None:
     """Convert a single qiskit instruction to a single cirq.Gate, or return None."""
     if not isinstance(inst, qiskit.circuit.Instruction):
         return None
@@ -571,6 +598,7 @@ def _handle_qiskit_inst(
         return cirq_gate.on(*cirq_qubits), phase
 
     elif issubclass(inst.base_class, qiskit.circuit.ControlledGate):
+        assert isinstance(inst, qiskit.circuit.ControlledGate)
         if cirq_op := _handle_qiskit_controlled_op(inst, cirq_qubits):
             return cirq_op, 0.0
 
@@ -579,6 +607,8 @@ def _handle_qiskit_inst(
 
     # Finally fall back on a big MatrixGate
     if hasattr(inst, "__array__"):
+        if TYPE_CHECKING:
+            assert isinstance(inst, qiskit.circuit.Gate)
         mat = inst.to_matrix()
         # (qubit order reversed to convert from qiskit-endian to cirq-endian)
         return cirq.MatrixGate(mat).on(*reversed(cirq_qubits)), 0.0
@@ -644,6 +674,7 @@ def _handle_qiskit_controlled_op(
     `CUGate` is also supported here as a special case even though this condition is not met. For
     any other `ControlledGate` not meeting this condition, returns `None`.
     """
+    assert inst.base_gate is not None
     if (
         inst.base_class in _known_qiskit_controlled_gate_types
         or inst.base_class is qiskit.circuit.library.CUGate
