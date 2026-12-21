@@ -33,7 +33,7 @@ def _check_gate_definition(gate: qiskit.circuit.Gate) -> None:
     assert inverse_operation.is_unitary()
 
     assert inverse_operation.equiv(
-        qiskit.quantum_info.Operator(gate.inverse().to_matrix()), atol=1e-10
+        qiskit.quantum_info.Operator(gate.inverse(annotated=True).to_matrix()), atol=1e-10
     )
     assert inverse_operation.equiv(matrix.adjoint(), atol=1e-10)
 

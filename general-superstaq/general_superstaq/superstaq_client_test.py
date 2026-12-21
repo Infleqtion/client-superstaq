@@ -39,6 +39,7 @@ import uuid
 from typing import Any
 from unittest import mock
 
+import pydantic
 import pytest
 import requests
 
@@ -905,6 +906,9 @@ def test_update_user_role_invalid_v3(client_v3: gss.superstaq_client._SuperstaqC
 
     with pytest.raises(ValueError, match=r"new role"):
         client_v3.update_user_role({"email": "test@email.com"})
+
+    with pytest.raises(pydantic.ValidationError, match=r"role"):
+        client_v3.update_user_role({"email": "test@email.com", "role": 1})
 
 
 @pytest.mark.parametrize("client_name", ["client_v2", "client_v3"])

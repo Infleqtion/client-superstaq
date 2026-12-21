@@ -25,6 +25,11 @@ import numpy as np
 if TYPE_CHECKING:
     import numpy.typing as npt
     from _typeshed import SupportsItems
+    from typing_extensions import TypeGuard
+
+
+def _supports_int(value: object) -> TypeGuard[SupportsInt]:
+    return hasattr(value, "__int__")
 
 
 def validate_integer_param(
@@ -43,7 +48,7 @@ def validate_integer_param(
     """
     param_name = f"`{parameter_name}=" if parameter_name is not None else "`"
     if not (
-        (isinstance(integer_param, SupportsInt) and int(integer_param) == integer_param)
+        (_supports_int(integer_param) and int(integer_param) == integer_param)
         or (isinstance(integer_param, str) and integer_param.isdecimal())
     ):
         raise TypeError(f"{param_name}{integer_param}` cannot be safely cast as an integer.")

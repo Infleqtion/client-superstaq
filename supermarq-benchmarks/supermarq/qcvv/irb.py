@@ -84,6 +84,11 @@ def _reduce_clifford_seq(
     return cirq.CliffordGate.from_clifford_tableau(cur)
 
 
+def _inverse_clifford_seq(gate_seq: Sequence[cirq.CliffordGate]) -> cirq.CliffordGate:
+    # `cirq.inverse` also works on sequences of gates despite its type hints
+    return _reduce_clifford_seq(cirq.inverse(gate_seq))  # ty: ignore[no-matching-overload]
+
+
 ####################################################################################################
 # The sets `S1`, `S1_X` and `S1_Y` of single qubit Clifford operations are used to generate
 # random two qubit Clifford operations. For details see: https://arxiv.org/abs/1210.7011 &
@@ -773,10 +778,7 @@ class IRB(QCVVExperiment[_RBResultsBase]):
         samples = []
         for k, depth in product(range(num_circuits), cycle_depths, desc="Building circuits"):
             base_sequence = [self.random_clifford() for _ in range(depth)]
-            # `cirq.inverse` also works on lists of gates despite its type hints
-            rb_sequence = base_sequence + [  # noqa: RUF005
-                _reduce_clifford_seq(cirq.inverse(base_sequence))  # ty: ignore[no-matching-overload]
-            ]
+            rb_sequence = [*base_sequence, _inverse_clifford_seq(base_sequence)]
             rb_circuit = cirq.Circuit()
             for k, gate in enumerate(rb_sequence):
                 rb_circuit += self._clifford_gate_to_circuit(gate)
@@ -803,9 +805,7 @@ class IRB(QCVVExperiment[_RBResultsBase]):
                     [self.interleaved_gate(*self.qubits)], self.qubits
                 )
                 irb_sequence = [elem for x in base_sequence for elem in (x, gate_clifford_repr)]
-                irb_sequence_final_gate = _reduce_clifford_seq(
-                    cirq.inverse(irb_sequence)  # ty: ignore[no-matching-overload]
-                )
+                irb_sequence_final_gate = _inverse_clifford_seq(irb_sequence)
 
                 irb_circuit = cirq.Circuit()
                 for gate in base_sequence:

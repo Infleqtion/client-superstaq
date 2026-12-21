@@ -19,7 +19,7 @@ import json
 import re
 import warnings
 from collections.abc import Callable, Sequence
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, TypeVar, overload
 
 import general_superstaq as gss
 import numpy as np
@@ -297,6 +297,14 @@ def _prepare_circuit(circuit: qiskit.QuantumCircuit) -> qiskit.QuantumCircuit:
     return new_circuit
 
 
+@overload
+def _prepare_gate(gate: qiskit.circuit.Gate) -> qiskit.circuit.Gate: ...
+
+
+@overload
+def _prepare_gate(gate: qiskit.circuit.Instruction) -> qiskit.circuit.Instruction: ...
+
+
 def _prepare_gate(gate: qiskit.circuit.Instruction) -> qiskit.circuit.Instruction:
     # Control flow operations contain nested circuit blocks; prepare them first
     if isinstance(gate, qiskit.circuit.ControlFlowOp):
@@ -332,9 +340,6 @@ def _prepare_gate(gate: qiskit.circuit.Instruction) -> qiskit.circuit.Instructio
             if gate._definition is None
             else _prepare_circuit(gate._definition)
         )
-        assert gate.base_gate is not None
-        base_gate = _prepare_gate(gate.base_gate)
-        assert isinstance(base_gate, qiskit.circuit.Gate)
         return qiskit.circuit.ControlledGate(
             name=gate._name,
             num_qubits=gate.num_qubits,
@@ -343,7 +348,7 @@ def _prepare_gate(gate: qiskit.circuit.Instruction) -> qiskit.circuit.Instructio
             num_ctrl_qubits=gate.num_ctrl_qubits,
             definition=definition,
             ctrl_state=gate.ctrl_state,
-            base_gate=base_gate,
+            base_gate=_prepare_gate(gate.base_gate) if gate.base_gate is not None else None,
         )
 
     if isinstance(gate, qiskit.circuit.Gate):
@@ -390,29 +395,33 @@ def _resolve_gate(gate: qiskit.circuit.Instruction) -> qiskit.circuit.Instructio
         return gate.replace_blocks([_resolve_circuit(block) for block in gate.blocks])
 
     if type(gate) is qiskit.circuit.ControlledGate:
-        assert gate.base_gate is not None
-        gate.base_gate = _resolve_gate(gate.base_gate)
+        return _resolve_controlled_gate(gate)
 
-        if gate.definition and gate._definition:
-            gate.definition = _resolve_circuit(gate._definition)
-
-        if resolver := _controlled_gate_resolvers.get(gate.base_gate.base_class):
-            trial_gate = resolver(gate)
-
-            if trial_gate.definition and not trial_gate._definition:
-                trial_gate._define()
-
-            if (
-                trial_gate.definition == gate.definition
-                or trial_gate._definition == gate._definition
-            ):
-                return trial_gate
-
-    elif not gate.mutable or type(gate) not in (qiskit.circuit.Instruction, qiskit.circuit.Gate):
+    if not gate.mutable or type(gate) not in (qiskit.circuit.Instruction, qiskit.circuit.Gate):
         return gate
 
-    elif gate.definition is not None:
+    if gate.definition is not None:
         gate.definition = _resolve_circuit(gate.definition)
+
+    return _resolve_custom_gate(gate)
+
+
+def _resolve_controlled_gate(gate: qiskit.circuit.ControlledGate) -> qiskit.circuit.Instruction:
+    if TYPE_CHECKING:
+        assert gate.base_gate is not None
+    gate.base_gate = _resolve_gate(gate.base_gate)
+
+    if gate.definition and gate._definition:
+        gate.definition = _resolve_circuit(gate._definition)
+
+    if resolver := _controlled_gate_resolvers.get(gate.base_gate.base_class):
+        trial_gate = resolver(gate)
+
+        if trial_gate.definition and not trial_gate._definition:
+            trial_gate._define()
+
+        if trial_gate.definition == gate.definition or trial_gate._definition == gate._definition:
+            return trial_gate
 
     return _resolve_custom_gate(gate)
 

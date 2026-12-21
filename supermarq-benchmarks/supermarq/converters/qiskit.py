@@ -674,7 +674,8 @@ def _handle_qiskit_controlled_op(
     `CUGate` is also supported here as a special case even though this condition is not met. For
     any other `ControlledGate` not meeting this condition, returns `None`.
     """
-    assert inst.base_gate is not None
+    if TYPE_CHECKING:
+        assert inst.base_gate is not None
     if (
         inst.base_class in _known_qiskit_controlled_gate_types
         or inst.base_class is qiskit.circuit.library.CUGate

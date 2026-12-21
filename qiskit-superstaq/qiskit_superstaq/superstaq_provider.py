@@ -29,7 +29,7 @@ from __future__ import annotations
 import uuid
 import warnings
 from collections.abc import Callable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Any, Generic, TypeVar, Union, cast, overload
 
 import general_superstaq as gss
 import qiskit
@@ -43,10 +43,10 @@ if TYPE_CHECKING:
     import numpy.typing as npt
     from _typeshed import SupportsItems
 
-    # Can't use `QssCompileResultT_co` here since `backends()` returns a `list`, which is invariant
-    QssCompileResultT = TypeVar(
-        "QssCompileResultT", bound="qss.compiler_output.CompilerOutput | qss.SuperstaqJobV3"
-    )
+# Can't use `QssCompileResultT_co` here since `backends()` returns a `list`, which is invariant
+QssCompileResultT = TypeVar(
+    "QssCompileResultT", bound=Union[qss.compiler_output.CompilerOutput, qss.SuperstaqJobV3]
+)
 
 
 class SuperstaqProvider(gss.Service, Generic[QssCompileResultT_co]):

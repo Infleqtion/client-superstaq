@@ -37,7 +37,7 @@ import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Generic, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, TypeVar, Union
 
 import cirq
 import cirq_superstaq as css
@@ -53,7 +53,7 @@ if TYPE_CHECKING:
     from _typeshed import SupportsItems
     from typing_extensions import Self
 
-    Probabilities = Mapping[str, float] | Mapping[int, float] | Mapping[str | int, float]
+Probabilities = Union[Mapping[str, float], Mapping[int, float], Mapping[Union[str, int], float]]
 
 
 def qcvv_resolver(cirq_type: str) -> type[Any] | None:
@@ -437,11 +437,11 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
         Returns:
             The sample corresponding to the key.
         """
-        if isinstance(key, numbers.Integral):
-            return self.samples[int(key)]
         if isinstance(key, str):
             key = uuid_module.UUID(key)
         elif not isinstance(key, uuid_module.UUID):
+            if isinstance(key, numbers.Integral):
+                return self.samples[key]
             raise TypeError(f"Key must be int, str or uuid.UUID, not {type(key)}")
 
         matching_samples = [s for s in self.samples if s.uuid == key]

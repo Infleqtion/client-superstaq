@@ -28,8 +28,6 @@ if TYPE_CHECKING:
 
 # ruff: noqa: N801
 
-# Our custom gates don't take the optional `annotated` argument in `qiskit.circuit.Gate.inverse`
-
 
 class AceCR(qiskit.circuit.Gate):
     """Active Cancellation Echoed Cross Resonance gate, supporting polarity switches and sandwiches.
@@ -69,8 +67,11 @@ class AceCR(qiskit.circuit.Gate):
             params.append(sandwich_rx_rads)
         super().__init__(name, 2, params, label=label)
 
-    def inverse(self) -> AceCR:  # ty: ignore[incompatible-method-override]
+    def inverse(self, annotated: bool = False) -> AceCR:
         """Inverts the AceCR gate.
+
+        Args:
+            annotated: Ignored.
 
         Returns:
             The inverse AceCR gate.
@@ -161,8 +162,11 @@ class ZZSwapGate(qiskit.circuit.Gate):
         """
         super().__init__("zzswap", 2, [theta], label=label)
 
-    def inverse(self) -> ZZSwapGate:  # ty: ignore[incompatible-method-override]
+    def inverse(self, annotated: bool = False) -> ZZSwapGate:
         """Inverts the ZZ-SWAP gate.
+
+        Args:
+            annotated: Ignored.
 
         Returns:
             The inverse ZZ-SWAP gate.
@@ -222,8 +226,11 @@ class StrippedCZGate(qiskit.circuit.Gate):
         """
         super().__init__("stripped_cz", 2, [rz_rads], label=label)
 
-    def inverse(self) -> StrippedCZGate:  # ty: ignore[incompatible-method-override]
+    def inverse(self, annotated: bool = False) -> StrippedCZGate:
         """Inverts the stripped CZ gate.
+
+        Args:
+            annotated: Ignored.
 
         Returns:
             The inverse Stripped CZ gate.
@@ -293,8 +300,11 @@ class ParallelGates(qiskit.circuit.Gate):
         name = "parallel_" + "_".join(gate.name for gate in self.component_gates)
         super().__init__(name, num_qubits, [], label=label)
 
-    def inverse(self) -> ParallelGates:  # ty: ignore[incompatible-method-override]
+    def inverse(self, annotated: bool = False) -> ParallelGates:
         """Inverts parallel gates.
+
+        Args:
+            annotated: Ignored.
 
         Returns:
             The inverse parallel gates.
@@ -361,8 +371,11 @@ class iXGate(qiskit.circuit.Gate):
         qc.rx(-np.pi, 0)
         self.definition = qc
 
-    def inverse(self) -> iXdgGate:  # ty: ignore[incompatible-method-override]
+    def inverse(self, annotated: bool = False) -> iXdgGate:
         """Inverts iX gate.
+
+        Args:
+            annotated: Ignored.
 
         Returns:
             The inverse iX gate.
@@ -421,8 +434,11 @@ class iXdgGate(qiskit.circuit.Gate):
         qc.rx(np.pi, 0)
         self.definition = qc
 
-    def inverse(self) -> iXGate:  # ty: ignore[incompatible-method-override]
+    def inverse(self, annotated: bool = False) -> iXGate:
         """Inverts the `iXdgGate`.
+
+        Args:
+            annotated: Ignored.
 
         Returns:
             The inverse of the `iXdgGate`.
@@ -577,8 +593,11 @@ class DDGate(qiskit.circuit.Gate):
         """
         super().__init__("dd", 2, [theta], label=label)
 
-    def inverse(self) -> DDGate:  # ty: ignore[incompatible-method-override]
+    def inverse(self, annotated: bool = False) -> DDGate:
         """Inverts the DD gate.
+
+        Args:
+            annotated: Ignored.
 
         Returns:
             The inverse DD gate.
