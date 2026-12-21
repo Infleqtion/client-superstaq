@@ -72,7 +72,7 @@ jobs:
         run: |
           checks/lint_.py
 
-  mypy:
+  ty:
     name: Type check
     runs-on: ubuntu-latest
     steps:
@@ -91,7 +91,7 @@ jobs:
           pip install -e ./checks-superstaq -e ./general-superstaq[dev] -e ./qiskit-superstaq[dev] -e ./cirq-superstaq[dev] -e ./supermarq-benchmarks[dev]
       - name: Type check
         run: |
-          checks/mypy_.py
+          checks/ty_.py
 
   coverage:
     name: Pytest and Coverage check
