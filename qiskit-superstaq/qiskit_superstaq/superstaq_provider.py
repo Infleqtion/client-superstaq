@@ -29,7 +29,7 @@ from __future__ import annotations
 import uuid
 import warnings
 from collections.abc import Callable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any, Generic, cast, overload
+from typing import TYPE_CHECKING, Any, Generic, TypeVar, Union, cast, overload
 
 import general_superstaq as gss
 import qiskit
@@ -42,6 +42,11 @@ if TYPE_CHECKING:
     import numpy as np
     import numpy.typing as npt
     from _typeshed import SupportsItems
+
+# Can't use `QssCompileResultT_co` here since `backends()` returns a `list`, which is invariant
+QssCompileResultT = TypeVar(
+    "QssCompileResultT", bound=Union[qss.compiler_output.CompilerOutput, qss.SuperstaqJobV3]
+)
 
 
 class SuperstaqProvider(gss.Service, Generic[QssCompileResultT_co]):
@@ -222,7 +227,7 @@ class SuperstaqProvider(gss.Service, Generic[QssCompileResultT_co]):
         return qss.SuperstaqBackend[QssCompileResultT_co](provider=self, target=target)
 
     def backends(
-        self,
+        self: SuperstaqProvider[QssCompileResultT],
         *,
         simulator: bool | None = None,
         supports_submit: bool | None = None,
@@ -232,7 +237,7 @@ class SuperstaqProvider(gss.Service, Generic[QssCompileResultT_co]):
         retired: bool | None = None,
         accessible: bool | None = None,
         **kwargs: bool,
-    ) -> list[qss.SuperstaqBackend]:
+    ) -> list[qss.SuperstaqBackend[QssCompileResultT]]:
         """Lists the backends available from this provider.
 
         Args:

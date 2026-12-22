@@ -26,7 +26,7 @@ from checks_superstaq import check_utils
 @check_utils.enable_exit_on_failure
 def run(
     *args: str,
-    include: str | Iterable[str] = "*.py",
+    include: str | Iterable[str] = ("*.py", "*.pyi"),
     exclude: str | Iterable[str] = (),
     silent: bool = False,
 ) -> int:
@@ -53,6 +53,9 @@ def run(
         return 0
 
     files = check_utils.extract_files(parsed_args, include, exclude, silent)
+    if not files:
+        # If no files are specified, `ty` checks the entire repository
+        return 0
 
     return subprocess.call(
         [sys.executable, "-m", "ty", "check", *files, *args_to_pass], cwd=check_utils.root_dir

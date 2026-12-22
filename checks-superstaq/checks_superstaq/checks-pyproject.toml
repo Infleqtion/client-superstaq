@@ -133,19 +133,26 @@ lint.future-annotations = true
 column_width = 100
 max_supported_python = "3.15"
 
-[tool.mypy]
-ignore_missing_imports = true
-disallow_any_generics = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-warn_redundant_casts = true
-warn_unused_ignores = true
-pretty = true
-plugins = [ "pydantic.mypy" ]
-install_types = true
-no_implicit_optional = true
-non_interactive = true
-show_error_codes = true
+[tool.ty]
+src.exclude = [ "**/*.ipynb" ]
+environment.extra-paths = [ "typings" ]
+environment.root = [
+  "checks-superstaq",
+  "cirq-superstaq",
+  "general-superstaq",
+  "qiskit-superstaq",
+  "supermarq-benchmarks",
+]
+rules.blanket-ignore-comment = "error"
+rules.invalid-ignore-comment = "error"
+rules.missing-type-argument = "error"
+rules.pydantic-discarded-extra-argument = "error"
+rules.redundant-cast = "error"
+rules.unknown-rule-in-ignore-comment = "error"
+rules.unused-coroutine = "error"
+rules.unused-ignore-comment = "error"
+rules.unused-type-ignore-comment = "error"
+analysis.allowed-unresolved-imports = [ "locust.**", "qtrl.**", "stimcirq" ]
 
 [tool.pytest]
 addopts = [ "--disable-socket" ]

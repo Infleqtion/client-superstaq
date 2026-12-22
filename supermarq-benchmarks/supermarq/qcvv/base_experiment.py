@@ -32,12 +32,12 @@ import collections
 import functools
 import numbers
 import pathlib
-import uuid
+import uuid as uuid_module
 import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Generic, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, TypeVar, Union
 
 import cirq
 import cirq_superstaq as css
@@ -49,10 +49,11 @@ from tqdm.auto import tqdm
 import supermarq
 
 if TYPE_CHECKING:
-    from typing import Self
-
     import matplotlib.pyplot as plt
     from _typeshed import SupportsItems
+    from typing_extensions import Self
+
+Probabilities = Union[Mapping[str, float], Mapping[int, float], Mapping[Union[str, int], float]]
 
 
 def qcvv_resolver(cirq_type: str) -> type[Any] | None:
@@ -69,7 +70,7 @@ def qcvv_resolver(cirq_type: str) -> type[Any] | None:
         ValueError: If the provided type is not resolvable
     """
     if cirq_type == "uuid":
-        return uuid.UUID
+        return uuid_module.UUID
 
     prefix = "supermarq.qcvv."
     if cirq_type.startswith(prefix):
@@ -96,7 +97,7 @@ class Sample:
     """The corresponding data about the circuit that is needed when analyzing results
     (e.g. cycle depth)."""
 
-    uuid: uuid.UUID = field(default_factory=uuid.uuid1)
+    uuid: uuid_module.UUID = field(default_factory=uuid_module.uuid1)
     """The unique ID of the sample."""
 
     def __hash__(self) -> int:
@@ -421,7 +422,7 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
             self.samples = _samples
         """Create all the samples needed for the experiment."""
 
-    def __getitem__(self, key: str | int | uuid.UUID) -> Sample:
+    def __getitem__(self, key: str | int | uuid_module.UUID) -> Sample:
         """Gets a sample from the experiment using a key which is either an int (representing the
         index of the circuit) or a str/uuid.UUID (representing the sample's UUID).
 
@@ -436,11 +437,11 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
         Returns:
             The sample corresponding to the key.
         """
-        if isinstance(key, numbers.Integral):
-            return self.samples[key]
         if isinstance(key, str):
-            key = uuid.UUID(key)
-        elif not isinstance(key, uuid.UUID):
+            key = uuid_module.UUID(key)
+        elif not isinstance(key, uuid_module.UUID):
+            if isinstance(key, numbers.Integral):
+                return self.samples[key]
             raise TypeError(f"Key must be int, str or uuid.UUID, not {type(key)}")
 
         matching_samples = [s for s in self.samples if s.uuid == key]
@@ -560,7 +561,7 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
 
     @staticmethod
     def canonicalize_probabilities(
-        results: Mapping[str, float] | Mapping[int, float],
+        results: Probabilities,
         num_qubits: int,
     ) -> dict[str, float]:
         """Reformats a dictionary of probabilities/counts so that all keys are bitstrings and that
@@ -629,8 +630,8 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
         return interleaved_circuit
 
     def _map_records_to_samples(
-        self, records: SupportsItems[uuid.UUID | int, Mapping[str, float] | Mapping[int, float]]
-    ) -> dict[Sample, Mapping[str, float] | Mapping[int, float]]:
+        self, records: SupportsItems[uuid_module.UUID | int, Probabilities]
+    ) -> dict[Sample, Probabilities]:
         """Creates a mapping between experiment samples and the provided results records. Records
         with unrecognized sample keys (which should be either an integer index or a UUID) are
         ignored.
@@ -642,7 +643,7 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
         Returns:
             A mapping between experiment samples and the provided results records
         """
-        record_mapping: dict[Sample, Mapping[str, float] | Mapping[int, float]] = {}
+        record_mapping: dict[Sample, Probabilities] = {}
         num_unmatched = 0
         for key, record in records.items():
             try:
@@ -672,7 +673,7 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
         return record_mapping
 
     def _structure_records(
-        self, records: SupportsItems[uuid.UUID | int, Mapping[str, float] | Mapping[int, float]]
+        self, records: SupportsItems[uuid_module.UUID | int, Probabilities]
     ) -> pd.DataFrame:
         """Constructs a `pandas.DataFrame` from the provided records.
 
@@ -851,7 +852,7 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
         if simulator is None:
             simulator = cirq.Simulator(seed=self._rng)
 
-        records: dict[uuid.UUID, dict[int, int]] = {}
+        records: dict[uuid_module.UUID, dict[int, int]] = {}
         for sample in tqdm(self.samples, desc="Simulating circuits"):
             result = simulator.run(sample.circuit, repetitions=repetitions)
             records[sample.uuid] = result.histogram(key=cirq.measurement_key_name(sample.circuit))
@@ -861,7 +862,7 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
 
     def run_with_callable(
         self,
-        circuit_eval_func: Callable[[cirq.Circuit], Mapping[str, float] | Mapping[int, float]],
+        circuit_eval_func: Callable[[cirq.Circuit], Probabilities],
         **kwargs: Any,
     ) -> ResultsT_co:
         """Evaluates the probabilities for each circuit using a user provided callable function.
@@ -875,7 +876,7 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
         Returns:
             The experiment results object.
         """
-        records: dict[uuid.UUID, Mapping[str, float] | Mapping[int, float]] = {}
+        records: dict[uuid_module.UUID, Probabilities] = {}
         for sample in tqdm(self.samples, desc="Running circuits"):
             raw_probability = circuit_eval_func(sample.circuit, **kwargs)
             records[sample.uuid] = raw_probability
@@ -884,7 +885,7 @@ class QCVVExperiment(ABC, Generic[ResultsT_co]):
         return self._results_cls(target="callable", experiment=self, data=data)
 
     def results_from_records(
-        self, records: SupportsItems[uuid.UUID | int, Mapping[str, float] | Mapping[int, float]]
+        self, records: SupportsItems[uuid_module.UUID | int, Probabilities]
     ) -> ResultsT_co:
         """Creates a results object from records of the counts/probabilities for each sample
         circuit. This function is aimed at users who would like to use the QCVV framework to

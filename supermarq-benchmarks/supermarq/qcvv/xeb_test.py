@@ -365,10 +365,9 @@ def test_analytical_probabilities(
         psi = circuit.final_state_vector(ignore_terminal_measurements=True, dtype=np.complex128)
         return dict(enumerate(np.abs(psi**2)))
 
-    pd.testing.assert_frame_equal(
-        xeb_experiment.run_with_callable(_exact_sim).data,
-        xeb_experiment.run_with_simulator()._analytical_data(),
-    )
+    data = xeb_experiment.run_with_callable(_exact_sim).data
+    assert data is not None
+    pd.testing.assert_frame_equal(data, xeb_experiment.run_with_simulator()._analytical_data())
 
 
 def test_independent_qubit_groups() -> None:
@@ -431,7 +430,7 @@ def test_results_no_data() -> None:
                 "10": 0.0,
                 "11": 0.0,
             },
-            index=[0],
+            index=pd.RangeIndex(1),
         ),
     )
     results._analyze()

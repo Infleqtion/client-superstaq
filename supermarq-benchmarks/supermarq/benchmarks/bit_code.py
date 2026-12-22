@@ -18,6 +18,7 @@ from collections.abc import Iterator
 
 import cirq
 import qiskit
+import qiskit.quantum_info
 
 from supermarq.benchmark import Benchmark
 

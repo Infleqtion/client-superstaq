@@ -21,6 +21,8 @@ import general_superstaq as gss
 import numpy as np
 import pytest
 import qiskit
+import qiskit.providers
+import qiskit.quantum_info
 from general_superstaq import ResourceEstimate
 
 import qiskit_superstaq as qss

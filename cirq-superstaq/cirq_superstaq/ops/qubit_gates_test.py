@@ -849,7 +849,7 @@ def test_circuit_diagram_info_() -> None:
 def test_parallel_gates_trace_distance_bound() -> None:
     assert cirq.trace_distance_bound(css.ParallelGates(cirq.X)) == 1.0
     assert cirq.trace_distance_bound(css.ParallelGates()) == 0.0
-    assert cirq.trace_distance_bound(css.ParallelGates(cirq.T, cirq.Z ** sympy.Expr("x"))) == 1.0
+    assert cirq.trace_distance_bound(css.ParallelGates(cirq.T, cirq.Z ** sympy.Symbol("x"))) == 1.0
 
     assert np.isclose(cirq.trace_distance_bound(css.ParallelGates(cirq.T)), np.sin(np.pi / 8))
     assert np.isclose(

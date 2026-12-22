@@ -130,7 +130,7 @@ def test_reduce_clifford_sequence() -> None:
         cirq.ops.SingleQubitCliffordGate.Z,
     ]
 
-    combined_gate = supermarq.qcvv.irb._reduce_clifford_seq(sequence)  # type: ignore[arg-type]
+    combined_gate = supermarq.qcvv.irb._reduce_clifford_seq(sequence)
     assert combined_gate == cirq.ops.SingleQubitCliffordGate.Z
 
 

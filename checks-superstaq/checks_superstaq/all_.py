@@ -30,14 +30,16 @@ from checks_superstaq import (
     lint_,
     mypy_,
     requirements,
+    ty_,
 )
 
 
-def run(*args: str) -> int:
+def run(*args: str, use_ty: bool = False) -> int:
     """Runs all checks on the repository.
 
     Args:
         *args: Command line arguments.
+        use_ty: Use `ty` instead of `mypy` for the type check.
 
     Returns:
         Terminal exit code. 0 indicates success, while any other integer indicates a test failure.
@@ -130,7 +132,8 @@ def run(*args: str) -> int:
 
     # Run typing and coverage checks
     exit_on_failure = not parsed_args.force_all
-    checks_failed |= mypy_.run(*args_to_pass, exit_on_failure=exit_on_failure, silent=True)
+    type_check = ty_.run if use_ty else mypy_.run
+    checks_failed |= type_check(*args_to_pass, exit_on_failure=exit_on_failure, silent=True)
     checks_failed |= coverage_.run(*args_to_pass, exit_on_failure=exit_on_failure, silent=True)
 
     # Check that all pip requirements files are in order

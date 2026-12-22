@@ -46,6 +46,7 @@ from typing_extensions import TypeVar
 import cirq_superstaq as css
 
 if TYPE_CHECKING:
+    import matplotlib.typing
     import numpy.typing as npt
     from _typeshed import SupportsItems
 
@@ -471,6 +472,8 @@ class Service(gss.Service, Generic[CssCompileResultT_co]):
         if isinstance(self._client, _SuperstaqClient):
             # Make a virtual job_id that aggregates all of the individual jobs
             # into a single one that comma-separates the individual jobs.
+            if TYPE_CHECKING:
+                assert isinstance(result["job_ids"], list)
             job_id: str | uuid.UUID = ",".join(result["job_ids"])
         else:
             assert isinstance(result["job_id"], (str, uuid.UUID))
@@ -1285,7 +1288,7 @@ class Service(gss.Service, Generic[CssCompileResultT_co]):
 
             def _objective(
                 x: np.typing.NDArray[np.int_], a: float, p: float
-            ) -> np.typing.NDArray[np.float64]:
+            ) -> np.typing.NDArray[np.generic]:
                 return np.asarray(a * p**x)
 
             fit_data: defaultdict[str, float] = defaultdict(float)
@@ -1321,12 +1324,12 @@ class Service(gss.Service, Generic[CssCompileResultT_co]):
 
         legend_labels = []
         custom_handles = []
-        legend_colors = []
+        legend_colors: list[matplotlib.typing.ColorType] = []
         plt.xlim(0, x_values[-1] + 4)
 
         def _objective(
             x: np.typing.NDArray[np.int_], a: float, p: float
-        ) -> np.typing.NDArray[np.float64]:
+        ) -> np.typing.NDArray[np.generic]:
             return np.asarray(a * p**x)
 
         e_f = 0.0

@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 import networkx as nx
 import numpy as np
 import qiskit
+import qiskit.converters
 
 import supermarq
 

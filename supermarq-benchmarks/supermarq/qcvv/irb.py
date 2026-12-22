@@ -68,7 +68,7 @@ def _reduce_single_qubit_clifford_seq(
 
 
 def _reduce_clifford_seq(
-    gate_seq: list[cirq.CliffordGate],
+    gate_seq: Sequence[cirq.CliffordGate],
 ) -> cirq.CliffordGate:
     """Reduces a list of multi qubit clifford gates to a single gate.
 
@@ -679,7 +679,7 @@ class IRB(QCVVExperiment[_RBResultsBase]):
         qubits = cirq.LineQubit.range(2)
         a = self.random_single_qubit_clifford()
         b = self.random_single_qubit_clifford()
-        idx = self._rng.integers(20)
+        idx = int(self._rng.integers(20))
         if idx == 0:
             return cirq.CliffordGate.from_op_list([a(qubits[0]), b(qubits[1])], qubits)
         if idx == 1:
@@ -773,8 +773,9 @@ class IRB(QCVVExperiment[_RBResultsBase]):
         samples = []
         for k, depth in product(range(num_circuits), cycle_depths, desc="Building circuits"):
             base_sequence = [self.random_clifford() for _ in range(depth)]
+            # `cirq.inverse` also works on sequences of gates despite its type hints
             rb_sequence = base_sequence + [  # noqa: RUF005
-                _reduce_clifford_seq(cirq.inverse(base_sequence))  # type: ignore[arg-type]
+                _reduce_clifford_seq(cirq.inverse(base_sequence))  # ty: ignore[no-matching-overload]
             ]
             rb_circuit = cirq.Circuit()
             for k, gate in enumerate(rb_sequence):
@@ -803,7 +804,7 @@ class IRB(QCVVExperiment[_RBResultsBase]):
                 )
                 irb_sequence = [elem for x in base_sequence for elem in (x, gate_clifford_repr)]
                 irb_sequence_final_gate = _reduce_clifford_seq(
-                    cirq.inverse(irb_sequence)  # type: ignore[arg-type]
+                    cirq.inverse(irb_sequence)  # ty: ignore[no-matching-overload]
                 )
 
                 irb_circuit = cirq.Circuit()

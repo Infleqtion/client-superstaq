@@ -314,6 +314,12 @@ def test_submit_atom_picture(
     )
 
 
+def test_submit_atom_picture_v3() -> None:
+    service = gss.Service(api_version="v0.3.0", api_key="key")
+    with pytest.raises(NotImplementedError, match=r"`submit_atom_picture\(\)` is not implemented"):
+        service.submit_atom_picture(bitmap=[[0, 1], [1, 2]])
+
+
 @mock.patch(
     "general_superstaq.superstaq_client._SuperstaqClient.aqt_upload_configs",
     return_value="Your AQT configuration has been updated",

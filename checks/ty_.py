@@ -20,4 +20,4 @@ import sys
 import checks_superstaq as checks
 
 if __name__ == "__main__":
-    sys.exit(checks.mypy_.run(*sys.argv[1:]))
+    sys.exit(checks.ty_.run(*sys.argv[1:]))

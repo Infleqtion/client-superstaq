@@ -582,6 +582,9 @@ class Service(BaseService):
 
         Returns:
             A string containing the post request id.
+
+        Raises:
+            NotImplementedError: If using API version `v0.3.0`.
         """
         request_id = self._client.submit_atom_picture(bitmap=bitmap).get("request_id")
         return f"Submitted request for atom picture with ID: {request_id}"

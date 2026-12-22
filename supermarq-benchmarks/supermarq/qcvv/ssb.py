@@ -341,7 +341,7 @@ class SSB(QCVVExperiment[SSBResults]):
             )
         return random_circuits
 
-    def _random_parallel_qubit_rotation(self) -> cirq.Gate:
+    def _random_parallel_qubit_rotation(self) -> css.ParallelRGate:
         """Chooses randomly from {X, Y, -X, -Y} and return a moment with this gate acting on both
         quits. Note we don't use `cirq.ParallelGate` as when modelling noise Cirq treats this as
         a two qubit gate.

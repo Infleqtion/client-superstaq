@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import textwrap
+import urllib.error
 import urllib.request
 from collections.abc import Iterable
 

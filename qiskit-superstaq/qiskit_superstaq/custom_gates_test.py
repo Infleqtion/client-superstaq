@@ -16,22 +16,26 @@ from __future__ import annotations
 import numpy as np
 import pytest
 import qiskit
+import qiskit.quantum_info
 
 import qiskit_superstaq as qss
 
 
 def _check_gate_definition(gate: qiskit.circuit.Gate) -> None:
     """Check gate.definition, gate.__array__(), and gate.inverse() against one another."""
-    assert np.allclose(gate.to_matrix(), gate.__array__())
+    assert np.allclose(gate.to_matrix(), np.asarray(gate))
     defined_operation = qiskit.quantum_info.Operator(gate.definition)
     assert defined_operation.is_unitary()
-    assert defined_operation.equiv(gate.to_matrix(), atol=1e-10)
+    matrix = qiskit.quantum_info.Operator(gate.to_matrix())
+    assert defined_operation.equiv(matrix, atol=1e-10)
 
     inverse_operation = qiskit.quantum_info.Operator(gate.inverse().definition)
     assert inverse_operation.is_unitary()
 
-    assert inverse_operation.equiv(gate.inverse().to_matrix(), atol=1e-10)
-    assert inverse_operation.equiv(gate.to_matrix().T.conj(), atol=1e-10)
+    assert inverse_operation.equiv(
+        qiskit.quantum_info.Operator(gate.inverse(annotated=True).to_matrix()), atol=1e-10
+    )
+    assert inverse_operation.equiv(matrix.adjoint(), atol=1e-10)
 
 
 def test_acecr() -> None:
@@ -84,7 +88,7 @@ def test_acecr() -> None:
             [-0.891007j, 0, 0.45399, 0],
         ],
     )
-    np.testing.assert_allclose(gate, correct_unitary, atol=1e-6)
+    np.testing.assert_allclose(np.asarray(gate, dtype=complex), correct_unitary, atol=1e-6)
     np.testing.assert_allclose(qiskit.quantum_info.Operator(qc), correct_unitary, atol=1e-6)
 
     with pytest.raises(ValueError, match=r"without making a copy"):
@@ -156,7 +160,7 @@ def test_parallel_gates() -> None:
     qc2.rx(1.23, 1)
     qc2.append(qss.AceCR("+-"), [0, 2])
 
-    assert qiskit.quantum_info.Operator(qc1).equiv(qc2, atol=1e-14)
+    assert qiskit.quantum_info.Operator(qc1).equiv(qiskit.quantum_info.Operator(qc2), atol=1e-14)
 
     gate = qss.ParallelGates(
         qiskit.circuit.library.XGate(),
@@ -190,7 +194,7 @@ def test_parallel_gates() -> None:
     assert gate == gate2
 
     with pytest.raises(TypeError, match=r"Component gates must be"):
-        _ = qss.ParallelGates(qiskit.circuit.Measure())
+        _ = qss.ParallelGates(qiskit.circuit.Measure())  # ty: ignore[invalid-argument-type]
 
     with pytest.raises(ValueError, match=r"without making a copy"):
         _ = gate.__array__(copy=False)

@@ -122,7 +122,7 @@ def test_to_dict(
     mock_get.return_value = _mocked_response({str(uuid.UUID(int=123)): job_dict})
 
     job = gss.job.Job(mock_client, uuid.UUID(int=123))
-    assert job.to_dict() == gss.models.JobData(**job_dict).model_dump()
+    assert job.to_dict() == gss.models.JobData.model_validate(job_dict).model_dump()
 
 
 def test_equality(mock_client: gss.superstaq_client._SuperstaqClientV3) -> None:
@@ -292,28 +292,28 @@ def test_update_status_queue_info(mock_client: gss.superstaq_client._SuperstaqCl
     job_dict = _job_dict()
     job_dict["num_circuits"] = 3
     job_dict["statuses"] = ["completed"] * 3
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
 
     job._update_status_queue_info()
     assert job._overall_status == "completed"
 
     job_dict["statuses"] = ["awaiting_submission", "cancelled", "cancelled"]
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
     job._update_status_queue_info()
     assert job._overall_status == "awaiting_submission"
 
     job_dict["statuses"] = ["cancelled", "cancelled", "awaiting_submission"]
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
     job._update_status_queue_info()
     assert job._overall_status == "awaiting_submission"
 
     job_dict["statuses"] = ["completed", "completed", "failed"]
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
     job._update_status_queue_info()
     assert job._overall_status == "failed"
 
     job_dict["statuses"] = []
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
     job._update_status_queue_info()
     assert job._overall_status == "failed"
 
@@ -368,7 +368,7 @@ def test_set_counts(mock_client: gss.superstaq_client._SuperstaqClientV3) -> Non
     job_dict["num_circuits"] = 2
     job_dict["counts"] = [None, None]
     job_dict["final_logical_to_physicals"] = 2 * [{0: 0, 1: 1, 2: 2}]
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
 
     counts = [{"001": 1, "010": 10, "100": 100}, {"011": 11, "101": 101, "110": 110}]
 
@@ -393,7 +393,7 @@ def test_set_counts_jaqal(mock_client: gss.superstaq_client._SuperstaqClientV3) 
     job_dict["num_circuits"] = 3
     job_dict["counts"] = [None, None, None]
     job_dict["final_logical_to_physicals"] = 3 * [{0: 0, 1: 1, 2: 2}]
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
 
     jaqal_str = textwrap.dedent(
         """\

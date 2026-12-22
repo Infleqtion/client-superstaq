@@ -24,4 +24,4 @@ if __name__ == "__main__":
 
     if sys.version_info.minor >= 12:
         args += ["--sysmon"]
-    sys.exit(checks.all_.run(*args))
+    sys.exit(checks.all_.run(*args, use_ty=True))

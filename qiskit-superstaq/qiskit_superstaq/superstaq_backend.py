@@ -35,6 +35,8 @@ from typing import TYPE_CHECKING, Any, Generic, Union
 import general_superstaq as gss
 import numpy as np
 import qiskit
+import qiskit.providers
+import qiskit.transpiler.timing_constraints
 from general_superstaq.superstaq_client import _SuperstaqClient
 from typing_extensions import TypeVar
 
@@ -56,6 +58,9 @@ QssCompileResultT_co = TypeVar(
 
 class SuperstaqBackend(qiskit.providers.BackendV2, Generic[QssCompileResultT_co]):
     """This class represents a Superstaq backend."""
+
+    _provider: qss.SuperstaqProvider[QssCompileResultT_co]
+    name: str
 
     def __init__(self, provider: qss.SuperstaqProvider[QssCompileResultT_co], target: str) -> None:
         """Initializes a `SuperstaqBackend`.
@@ -119,7 +124,7 @@ class SuperstaqBackend(qiskit.providers.BackendV2, Generic[QssCompileResultT_co]
         """A `qiskit.transpiler.Target` object for this backend."""
         target_info = self.target_info()
 
-        gate_durations = []
+        gate_durations: list[tuple[str, Iterable[int] | None, float, str]] = []
         if duration_info := target_info.get("gate_durations"):
             for gate_name, qubit_indicies, duration, unit in duration_info:
                 gate_durations.append((gate_name, tuple(qubit_indicies), duration, unit))
@@ -171,7 +176,8 @@ class SuperstaqBackend(qiskit.providers.BackendV2, Generic[QssCompileResultT_co]
         backend_target.description = self.description
         return backend_target
 
-    def run(
+    # Type check override necessary because `shots` is required for `SuperstaqBackend.run`
+    def run(  # ty: ignore[incompatible-method-override]
         self,
         circuits: qiskit.QuantumCircuit | Sequence[qiskit.QuantumCircuit],
         shots: int,
@@ -225,9 +231,13 @@ class SuperstaqBackend(qiskit.providers.BackendV2, Generic[QssCompileResultT_co]
         if isinstance(self._provider._client, _SuperstaqClient):
             # Make a virtual job_id that aggregates all of the individual jobs
             # into a single one that comma-separates the individual jobs.
+            if TYPE_CHECKING:
+                assert isinstance(result["job_ids"], list)
             job_id = ",".join(result["job_ids"])
             return qss.SuperstaqJob(self, job_id)
         job_id_v3 = result["job_id"]
+        if TYPE_CHECKING:
+            assert isinstance(job_id_v3, (str, uuid.UUID))
         return qss.SuperstaqJobV3(self._provider._client, job_id_v3)
 
     def retrieve_job(self, job_id: str | uuid.UUID) -> qss.SuperstaqJob | qss.SuperstaqJobV3:

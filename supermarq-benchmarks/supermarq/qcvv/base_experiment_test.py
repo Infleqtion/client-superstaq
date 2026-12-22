@@ -212,6 +212,7 @@ def test_results_getitem(
     results_q0 = results[q0]
     assert results_q0.qubits == (q0,)
     assert results_q0.parent is results
+    assert results_q0.data is not None
     pd.testing.assert_frame_equal(
         results_q0.data,
         pd.DataFrame(
@@ -232,6 +233,7 @@ def test_results_getitem(
     results_q1 = results[q1]
     assert results_q1.qubits == (q1,)
     assert results_q1.parent is results
+    assert results_q1.data is not None
     pd.testing.assert_frame_equal(
         results_q1.data,
         pd.DataFrame(
@@ -252,11 +254,14 @@ def test_results_getitem(
     results_q0q1 = results[q0, q1]
     assert results_q0q1.qubits == (q0, q1)
     assert results_q0q1.parent is results
+    assert results_q0q1.data is not None
+    assert results.data is not None
     pd.testing.assert_frame_equal(results_q0q1.data, results.data)
 
     results_q1q0 = results[q1, q0]
     assert results_q1q0.qubits == (q1, q0)
     assert results_q1q0.parent is results
+    assert results_q1q0.data is not None
     pd.testing.assert_frame_equal(
         results_q1q0.data,
         pd.DataFrame(
@@ -402,6 +407,7 @@ def test_results_ready_from_job(
     ]
     results = ExampleResults(target="target", experiment=abc_experiment, job=mock_job)
     assert results.data_ready
+    assert results.data is not None
     pd.testing.assert_frame_equal(
         results.data,
         pd.DataFrame(
@@ -444,6 +450,7 @@ def test_run_with_simulator(
     assert results.target == "local_simulator"
 
     # Check the data is stored
+    assert results.data is not None
     pd.testing.assert_frame_equal(
         results.data,
         pd.DataFrame(
@@ -482,6 +489,7 @@ def test_run_with_simulator_default_target(
     assert results.target == "local_simulator"
 
     # Check the data is stored
+    assert results.data is not None
     pd.testing.assert_frame_equal(
         results.data,
         pd.DataFrame(
@@ -680,20 +688,18 @@ def test_validate_circuits(
 
 
 def test_run_with_callable(abc_experiment: ExampleExperiment) -> None:
-    def _example_callable(sample: Sample, some: str) -> dict[str, float]:
-        assert sample
+    def _example_callable(circuit: cirq.Circuit, some: str = "") -> dict[str, float]:
+        assert circuit
         assert some == "kwargs"
         return {"01": 0.2, "10": 0.7, "11": 0.1}
 
-    results = abc_experiment.run_with_callable(
-        _example_callable,  # type: ignore[arg-type]
-        some="kwargs",
-    )
+    results = abc_experiment.run_with_callable(_example_callable, some="kwargs")
 
     assert results.target == "callable"
     assert results.experiment == abc_experiment
 
     # Check the data is stored
+    assert results.data is not None
     pd.testing.assert_frame_equal(
         results.data,
         pd.DataFrame(
@@ -715,20 +721,18 @@ def test_run_with_callable(abc_experiment: ExampleExperiment) -> None:
 
 
 def test_run_with_callable_mixed_keys(abc_experiment: ExampleExperiment) -> None:
-    def _example_callable(sample: Sample, some: str) -> dict[str | int, float]:
-        assert sample
+    def _example_callable(circuit: cirq.Circuit, some: str = "") -> dict[str | int, float]:
+        assert circuit
         assert some == "kwargs"
         return {1: 0.2, "10": 0.7, 3: 0.1}
 
-    results = abc_experiment.run_with_callable(
-        _example_callable,  # type: ignore[arg-type]
-        some="kwargs",
-    )
+    results = abc_experiment.run_with_callable(_example_callable, some="kwargs")
 
     assert results.target == "callable"
     assert results.experiment == abc_experiment
 
     # Check the data is stored
+    assert results.data is not None
     pd.testing.assert_frame_equal(
         results.data,
         pd.DataFrame(
@@ -750,8 +754,8 @@ def test_run_with_callable_mixed_keys(abc_experiment: ExampleExperiment) -> None
 
 
 def test_run_with_callable_bad_bitstring(abc_experiment: ExampleExperiment) -> None:
-    def _example_callable(sample: Sample, some: str) -> dict[str, float]:
-        assert sample
+    def _example_callable(circuit: cirq.Circuit, some: str = "") -> dict[str, float]:
+        assert circuit
         assert some == "kwargs"
         return {"000": 0.0, "01": 0.2, "10": 0.8}
 
@@ -759,7 +763,7 @@ def test_run_with_callable_bad_bitstring(abc_experiment: ExampleExperiment) -> N
         ValueError,
         match=(r"The key contains the wrong number of bits. Got 3 entries but expected 2 bits."),
     ):
-        abc_experiment.run_with_callable(_example_callable, some="kwargs")  # type: ignore[arg-type]
+        abc_experiment.run_with_callable(_example_callable, some="kwargs")
 
 
 @pytest.mark.parametrize("job_type", [css.Job, css.JobV3])
@@ -832,6 +836,7 @@ def test_results_from_records(abc_experiment: ExampleExperiment) -> None:
 
     for record in (records_1, records_2, records_3, records_4):
         results = abc_experiment.results_from_records(record)
+        assert results.data is not None
         pd.testing.assert_frame_equal(
             results.data,
             pd.DataFrame(
@@ -913,7 +918,7 @@ def test_canonicalize_bitstring() -> None:
         QCVVExperiment.canonicalize_bitstring("1234", 4)
 
     with pytest.raises(TypeError, match=r"Key must either be `numbers.Integral` or `str`."):
-        QCVVExperiment.canonicalize_bitstring(3.141, 4)  # type: ignore[arg-type]
+        QCVVExperiment.canonicalize_bitstring(3.141, 4)  # ty: ignore[invalid-argument-type]
 
 
 def test_canonicalize_probabilities() -> None:
@@ -965,7 +970,7 @@ def test_experiment_get_item(
         assert abc_experiment[str(sample_circuits[k].uuid)] == sample_circuits[k]
 
     with pytest.raises(TypeError, match=r"Key must be int, str or uuid.UUID"):
-        _ = abc_experiment[3.141]  # type: ignore[index]
+        _ = abc_experiment[3.141]  # ty: ignore[invalid-argument-type]
 
     with pytest.raises(
         KeyError, match=re.escape("No sample found with UUID b55adabc-39c4-4f7b-a84d-906adaf0897e")
@@ -989,7 +994,7 @@ def test_map_records_to_samples(
         0: {0: 0.1, 1: 0.6, 3: 0.3},
         sample_circuits[1].uuid: {0: 4, 1: 6, 3: 2},
     }
-    mapped_samples = abc_experiment._map_records_to_samples(records)  # type: ignore[arg-type]
+    mapped_samples = abc_experiment._map_records_to_samples(records)
     assert mapped_samples == {
         sample_circuits[0]: {0: 0.1, 1: 0.6, 3: 0.3},
         sample_circuits[1]: {0: 4, 1: 6, 3: 2},
@@ -1030,8 +1035,8 @@ def test_map_records_to_samples_bad_key_type(
         match=re.escape("Key must be int, str or uuid.UUID, not <class 'float'>"),
     ):
         abc_experiment._map_records_to_samples(
-            {
-                5.0: {0: 0.1, 1: 0.6, 3: 0.3},  # type: ignore[dict-item]
+            {  # ty: ignore[invalid-argument-type]
+                5.0: {0: 0.1, 1: 0.6, 3: 0.3},
                 sample_circuits[1].uuid: {0: 4, 1: 6, 3: 2},
             }
         )

@@ -95,9 +95,8 @@ class Job:
         if self._job_data is not None:
             if all(s in gss.models.TERMINAL_CIRCUIT_STATES for s in self._job_data.statuses):
                 return
-        self._job_data = gss.models.JobData(
-            **self._client.fetch_jobs([self._job_id])[str(self._job_id)]
-        )
+        data = self._client.fetch_jobs([self._job_id])[str(self._job_id)]
+        self._job_data = gss.models.JobData.model_validate(data)
         self._update_status_queue_info()
 
     def wait_until_terminal_state(
@@ -311,8 +310,11 @@ class Job:
                 "".join(bs[i] for i in bitstring_qubit_indices): val for bs, val in result.items()
             }
 
-        elif self.endianness == Endian.LITTLE:
-            result = {bs[::-1]: val for bs, val in result.items()}
+        else:
+            if TYPE_CHECKING:
+                assert isinstance(result, Mapping)
+            if self.endianness == Endian.LITTLE:
+                result = {bs[::-1]: val for bs, val in result.items()}
 
         self.job_data.counts[index] = dict(result)
         self.job_data.counts = self.job_data.counts  # Trigger revalidation

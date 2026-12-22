@@ -31,6 +31,7 @@ import sklearn.linear_model
 
 if TYPE_CHECKING:
     import numpy.typing as npt
+    from typing_extensions import TypeIs
 
 
 def plot_results(
@@ -131,6 +132,12 @@ def plot_volumetric_results(
     plt.close()
 
 
+def _is_single_device(
+    scores: dict[str, float] | Iterable[dict[str, float]],
+) -> TypeIs[dict[str, float]]:
+    return isinstance(scores, dict)
+
+
 def plot_correlations(
     benchmark_features: dict[str, list[float]],
     device_scores: dict[str, float] | Iterable[dict[str, float]],
@@ -154,7 +161,7 @@ def plot_correlations(
         show: Display the plot using `plt.show`.
     """
     temp_correlations = []
-    if isinstance(device_scores, dict):
+    if _is_single_device(device_scores):
         device_scores = [device_scores]
     for cur_device_scores in device_scores:
         device_correlations = []
@@ -357,7 +364,7 @@ def annotate_heatmap(
     normalized_data = np.asarray(im.norm(data), dtype=np.float64)
 
     # Normalize the threshold to the images color range.
-    normalized_threshold = im.norm(np.max(data) / 2 if threshold is None else np.asarray(threshold))
+    normalized_threshold = im.norm(np.asarray(np.max(data) / 2 if threshold is None else threshold))
 
     # Set default alignment to center, but allow it to be
     # overwritten by textkw.

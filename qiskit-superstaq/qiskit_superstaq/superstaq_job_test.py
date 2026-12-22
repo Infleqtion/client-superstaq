@@ -24,6 +24,8 @@ from unittest import mock
 import general_superstaq as gss
 import pytest
 import qiskit
+import qiskit.providers
+import qiskit.result
 import requests
 
 import qiskit_superstaq as qss
@@ -413,7 +415,7 @@ def test_counts_arrangedV3(mock_client: gss.superstaq_client._SuperstaqClientV3)
     ]
     job_dict["shots"] = [100] * 2
 
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
     job._update_status_queue_info()
 
     counts = job.result().get_counts()
@@ -436,7 +438,7 @@ def test_counts_arrangedV3(mock_client: gss.superstaq_client._SuperstaqClientV3)
     job_dict["compiled_circuits"] = [qss.serialization.serialize_circuits(qc3)]
     job_dict["shots"] = [100]
 
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
     job._update_status_queue_info()
     counts = job.result().get_counts()
     assert counts == {"10011": 26, "10010": 19, "10001": 19, "10000": 36}
@@ -455,7 +457,7 @@ def test_counts_arrangedV3(mock_client: gss.superstaq_client._SuperstaqClientV3)
     job_dict["compiled_circuits"] = [qss.serialization.serialize_circuits(qc4)]
     job_dict["shots"] = [100]
 
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
     job._update_status_queue_info()
     counts = job.result(0).get_counts()
     assert counts == {"00010": 50, "10010": 50}
@@ -484,7 +486,7 @@ def test_get_clbit_indicesV3(mock_client: gss.superstaq_client._SuperstaqClientV
     qc.measure([0, 1], [0, 1])
 
     job = qss.SuperstaqJobV3(mock_client, job_id=uuid.UUID(int=42))
-    job._job_data = gss.models.JobData(**job_dictV3(1))
+    job._job_data = gss.models.JobData.model_validate(job_dictV3(1))
     job._job_data.input_circuits = [qss.serialize_circuits(qc)]
     assert job._get_clbit_indices(0) == [0, 1]
 
@@ -513,7 +515,7 @@ def test_get_num_clbitsV3(mock_client: gss.superstaq_client._SuperstaqClientV3) 
     job_dict["input_circuit"] = [qss.serialization.serialize_circuits(qc)]
 
     job = qss.SuperstaqJobV3(mock_client, job_id=uuid.UUID(int=42))
-    job._job_data = gss.models.JobData(**job_dict)
+    job._job_data = gss.models.JobData.model_validate(job_dict)
 
     assert job._get_num_clbits(index=0) == 2
 
@@ -551,7 +553,7 @@ def test_terminal_measurement_qubit_indices(
     qc.measure([0, 1], [3, 1])
 
     job = qss.SuperstaqJobV3(mock_client, job_id=uuid.UUID(int=42))
-    job._job_data = gss.models.JobData(**job_dictV3(1))
+    job._job_data = gss.models.JobData.model_validate(job_dictV3(1))
     job._job_data.compiled_circuits = [qss.serialize_circuits(qc)]
     assert job._terminal_measurement_qubit_indices(0) == [1, 0]
 
@@ -627,6 +629,10 @@ def test_status(backend: qss.SuperstaqBackend) -> None:
     with patched_requests(response):
         assert job.status() == qiskit.providers.JobStatus.INITIALIZING
         assert job.status(index=2) == qiskit.providers.JobStatus.DONE
+
+    response["456abc"] = mock_response("Unknown")
+    with patched_requests(response):
+        assert job.status(index=1) is None
 
     response["456abc"] = mock_response("Queued")
     with patched_requests(response):

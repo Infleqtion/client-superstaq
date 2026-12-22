@@ -288,10 +288,7 @@ def get_test_files(
         elif not silent and basename not in ("__init__.py", "conftest.py"):
             print(warning(f"WARNING: no test file found for {file}"))  # noqa: T201
 
-    if exclude:
-        test_files = exclude_files(test_files, exclude)
-
-    return sorted(set(test_files))
+    return sorted(set(exclude_files(test_files, exclude)))
 
 
 ####################################################################################################
