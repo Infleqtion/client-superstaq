@@ -60,7 +60,7 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: 3.14
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ${{ env.pythonLocation }}
           key: ${{ env.pythonLocation }}-${{ hashFiles('**/pyproject.toml', '**/*requirements.txt', '.github/workflows/ci.yml') }}
@@ -81,7 +81,7 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: 3.14
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ${{ env.pythonLocation }}
           key: ${{ env.pythonLocation }}-${{ hashFiles('**/pyproject.toml', '**/*requirements.txt', '.github/workflows/ci.yml') }}
@@ -98,14 +98,14 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.python-version == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ${{ env.pythonLocation }}
           key: ${{ env.pythonLocation }}-${{ hashFiles('**/pyproject.toml', '**/*requirements.txt', '.github/workflows/ci.yml') }}
@@ -118,7 +118,7 @@ jobs:
           checks/coverage_.py
 
   coverage-standalone:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         include:
@@ -155,7 +155,7 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: 3.14
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ${{ env.pythonLocation }}
           key: ${{ env.pythonLocation }}-${{ hashFiles('**/pyproject.toml', '**/*requirements.txt', '.github/workflows/ci.yml') }}
@@ -178,7 +178,7 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: 3.14
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ${{ env.pythonLocation }}
           key: ${{ env.pythonLocation }}-${{ hashFiles('**/pyproject.toml', '**/*requirements.txt', '.github/workflows/ci.yml') }}
@@ -201,7 +201,7 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: 3.14
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ${{ env.pythonLocation }}
           key: ${{ env.pythonLocation }}-${{ hashFiles('**/pyproject.toml', '**/*requirements.txt', '.github/workflows/ci.yml') }}
@@ -255,7 +255,7 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ${{ env.pythonLocation }}
           key: ${{ env.pythonLocation }}-${{ hashFiles('**/pyproject.toml', '**/*requirements.txt', '.github/workflows/ci.yml') }}

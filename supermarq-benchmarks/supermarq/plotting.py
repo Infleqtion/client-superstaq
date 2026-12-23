@@ -357,7 +357,7 @@ def annotate_heatmap(
     normalized_data = np.asarray(im.norm(data), dtype=np.float64)
 
     # Normalize the threshold to the images color range.
-    normalized_threshold = im.norm(np.max(data) / 2 if threshold is None else np.asarray(threshold))
+    normalized_threshold = im.norm(np.asarray(np.max(data) / 2 if threshold is None else threshold))
 
     # Set default alignment to center, but allow it to be
     # overwritten by textkw.
